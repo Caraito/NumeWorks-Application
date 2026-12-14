@@ -21,6 +21,7 @@ uint32_t _eadk_timing_millis_low(void) { return 0; }
 uint32_t _eadk_timing_millis_high(void) { return 0; }
 float eadk_battery_voltage(void) { return 3.9f; }
 bool eadk_battery_is_charging(void) { return false; }
+uint8_t eadk_battery_level(void) { return 3; }
 
 static int fails;
 
@@ -162,6 +163,10 @@ int main(void) {
   expect("canonique", "f(x) = 2(x - 1)^2 - 8");
   expect("sommet", "Sommet S(1 ; -8) : minimum");
   expect("signe", "f(x) < 0 sur ]-1 ; 3[");
+  expect("variations", "f croissante sur [1 ; +\xe2\x88\x9e[");
+  expect("extremum", "Minimum de f : f(1) = -8");
+  second_degre_explain("-1", "2", "3");
+  expect("variations a<0", "f croissante sur ]-\xe2\x88\x9e ; 1]");
   second_degre_explain("1", "-2", "-1");
   expect("racine exacte", "1 - \xe2\x88\x9a" "2");
   second_degre_explain("1", "0", "-2");
@@ -261,6 +266,29 @@ int main(void) {
   ieee_explain("-6.75");
   expect("IEEE -6.75", "Hexadécimal : C0D80000");
   expect("IEEE exact", "Représentation exacte");
+
+  ascii_table();
+  expect("ASCII A", " 65 41 1000001 A");
+  expect("ASCII LF", " 10 0A 0001010 LF");
+  latin1_table();
+  expect("ANSI euro", "128 80  \xe2\x82\xac   U+20AC");
+  char_explain("U+00E9");
+  expect("é UTF-8", "UTF-8 : C3 A9 (2 octets)");
+  expect("é Latin-1", "ISO 8859-1 : E9");
+  char_explain("Ab");
+  expect("texte A", "Décimal 65 ; hexa 41");
+  expect("texte b", "UTF-8 : 62 (1 octet)");
+  char_explain("8364");
+  expect("€ ANSI", "ANSI (1252) : 80");
+  expect("€ UTF-8", "UTF-8 : E2 82 AC (3 octets)");
+  {
+    char g[5][FIELDLEN] = {"", "5.97e24", "6.37e6"};
+    formule_explain(25, g);
+    expect("champ g", "g = 9.8");
+    char e[5][FIELDLEN] = {"", "1e-6", "1e-6", "1"};
+    formule_explain(27, e);
+    expect("Coulomb", "F = 0.009");
+  }
 
   /* Extinction/rallumage : le contenu de l'écran change sous nos pieds -> EV_REDRAW. */
   pixel = C_HEAD;

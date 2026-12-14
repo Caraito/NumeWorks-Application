@@ -162,6 +162,18 @@ void second_degre_explain(const char *sa, const char *sb, const char *sc) {
   outf("Sommet S(%s ; %s) : %s (a %s 0)", sal, sbe, a > 0 ? "minimum" : "maximum", a > 0 ? ">" : "<");
 
   outf("");
+  outf("Variations (a %s 0) :", a > 0 ? ">" : "<");
+  outf("  f'(x) = 2ax + b s'annule en x = " "\xce\xb1" " = %s", sal);
+  outf("  f %s sur ]-" INF " ; %s]", a > 0 ? "décroissante" : "croissante", sal);
+  outf("  f %s sur [%s ; +" INF "[", a > 0 ? "croissante" : "décroissante", sal);
+  outf("  %s de f : f(%s) = %s", a > 0 ? "Minimum" : "Maximum", sal, sbe);
+  outf("");
+  outf("  x    | -" INF "%*s%-10s+" INF, 6, "", sal);
+  if (a < 0) outf("       |%*s%s", 9, "", sbe);
+  outf("  f(x) |   %s              %s", a > 0 ? "\\" : "/", a > 0 ? "/" : "\\");
+  if (a > 0) outf("       |%*s%s", 9, "", sbe);
+
+  outf("");
   const char *sa_ = a > 0 ? ">" : "<", *so = a > 0 ? "<" : ">";
   outf("Signe de f(x) (signe de a hors des racines) :");
   if (D > 0) {

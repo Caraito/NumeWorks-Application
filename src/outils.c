@@ -268,11 +268,12 @@ int pct_from_voltage(float v) { /* courbe typique d'une batterie lithium, au rep
 
 #if PLATFORM_DEVICE
 /* nwlink 1.0.0 ne relie pas les fonctions batterie sur la calculatrice : appel système direct.
- * ponytail: numéros repris d'Epsilon (ion/src/device/shared/drivers/svcall.h, liste stable
- * jusqu'ici) ; s'ils changent dans une future version, l'écran batterie affichera n'importe quoi. */
+ * Numéros vérifiés dans Epsilon (shared/ion/src/device/shared/drivers/svcall.h) : 3 charge, 4 niveau, 5 tension.
+ * La tension revient dans s0 ; si le noyau ne la transmet pas à une application externe, s0 garde la
+ * valeur sentinelle -1 et on se rabat sur le niveau système (celui de l'icône, par pas de 20 %). */
 __attribute__((noinline)) float eadk_battery_voltage(void) {
   float v;
-  __asm__ volatile("svc 5 ; vmov %0, s0" : "=r"(v) : : "r0", "r1", "r2", "r3");
+  __asm__ volatile("vmov s0, %1 ; svc 5 ; vmov %0, s0" : "=r"(v) : "r"(-1.0f) : "r0", "r1", "r2", "r3", "s0");
   return v;
 }
 __attribute__((noinline)) bool eadk_battery_is_charging(void) {
@@ -280,11 +281,19 @@ __attribute__((noinline)) bool eadk_battery_is_charging(void) {
   __asm__ volatile("svc 3 ; mov %0, r0" : "=r"(c) : : "r0", "r1", "r2", "r3");
   return c;
 }
+__attribute__((noinline)) uint8_t eadk_battery_level(void) {
+  uint8_t l;
+  __asm__ volatile("svc 4 ; mov %0, r0" : "=r"(l) : : "r0", "r1", "r2", "r3");
+  return l;
+}
 #endif
+
+static bool volt_ok(float v) { return v > 2.5f && v < 5.0f; } /* sinon : lecture impossible */
 
 void batterie_app(void) {
   uint64_t t0 = eadk_timing_millis();
   float avg = eadk_battery_voltage();
+  bool hasv = volt_ok(avg);
   int p0 = -1;
   for (bool full = true;;) {
     if (full) {
@@ -293,8 +302,12 @@ void batterie_app(void) {
       ui_str(8, 222, "Mise à jour chaque seconde", false, C_GRAY, C_BG);
       full = false;
     }
-    avg = 0.9f * avg + 0.1f * eadk_battery_voltage(); /* lissage : la tension bouge un peu */
-    int pct = pct_from_voltage(avg);
+    float v = eadk_battery_voltage();
+    if (volt_ok(v)) avg = hasv ? 0.9f * avg + 0.1f * v : v; /* lissage : la tension bouge un peu */
+    hasv |= volt_ok(v);
+    int lvl = eadk_battery_level() * 20; /* 0 vide ... 5 plein */
+    if (lvl > 100) lvl = 100;
+    int pct = hasv ? pct_from_voltage(avg) : lvl;
     bool charging = eadk_battery_is_charging();
     if (p0 < 0) p0 = pct;
     uint32_t min = (uint32_t)((eadk_timing_millis() - t0) / 60000);
@@ -307,9 +320,11 @@ void batterie_app(void) {
     ui_str((320 + w) / 2 + 6, 62, "%", true, C_TEXT, C_BG);
 
     out_clear();
-    char v[16];
-    fmt_num(v, avg);
-    outf("Estimation d'après la tension : %s V", v);
+    char sv[16];
+    fmt_num(sv, avg);
+    if (hasv) outf("Estimation d'après la tension : %s V", sv);
+    else outf("Tension illisible : niveau système (pas de 20 %%)");
+    outf("Niveau système (icône) : %d %%", lvl);
     outf("État : %s", charging ? "en charge" : "sur batterie");
     if (charging) outf("En charge : la tension (et le %%) sont faussés.");
     outf("Depuis l'ouverture : %lu min, %+d %%", (unsigned long)min, pct - p0);

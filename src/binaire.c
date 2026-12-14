@@ -398,9 +398,184 @@ static void quiz(void) {
   ui_text("Résultat", "");
 }
 
+/* ---------- Encodage des caractères : ASCII, ISO 8859-1, ANSI, Unicode ---------- */
+
+static const char *const CTRL[33] = {"NUL", "SOH", "STX", "ETX", "EOT", "ENQ", "ACK", "BEL", "BS",  "HT", "LF",
+                                     "VT",  "FF",  "CR",  "SO",  "SI",  "DLE", "DC1", "DC2", "DC3", "DC4", "NAK",
+                                     "SYN", "ETB", "CAN", "EM",  "SUB", "ESC", "FS",  "GS",  "RS",  "US",  "esp"};
+/* Windows-1252 (« ANSI ») : 0x80 à 0x9F -> Unicode (0 : non défini). Le reste est identique à ISO 8859-1. */
+static const uint16_t ANSI[32] = {0x20AC, 0,      0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
+                                  0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0,      0x017D, 0,
+                                  0,      0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+                                  0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0,      0x017E, 0x0178};
+
+static int utf8_enc(uint32_t c, unsigned char *b) {
+  if (c < 0x80) { b[0] = c; return 1; }
+  if (c < 0x800) { b[0] = 0xC0 | c >> 6; b[1] = 0x80 | (c & 63); return 2; }
+  if (c < 0x10000) { b[0] = 0xE0 | c >> 12; b[1] = 0x80 | (c >> 6 & 63); b[2] = 0x80 | (c & 63); return 3; }
+  b[0] = 0xF0 | c >> 18; b[1] = 0x80 | (c >> 12 & 63); b[2] = 0x80 | (c >> 6 & 63); b[3] = 0x80 | (c & 63);
+  return 4;
+}
+
+static int utf8_dec(const char *s, uint32_t *c) { /* nb d'octets lus, 0 si invalide */
+  unsigned char u = s[0];
+  int n = u < 0x80 ? 1 : u < 0xC0 ? 0 : u < 0xE0 ? 2 : u < 0xF0 ? 3 : u < 0xF8 ? 4 : 0;
+  if (!n) return 0;
+  *c = n == 1 ? u : u & (0x7F >> n);
+  for (int i = 1; i < n; i++) {
+    if ((s[i] & 0xC0) != 0x80) return 0;
+    *c = *c << 6 | (s[i] & 63);
+  }
+  return n;
+}
+
+static const char *glyph(uint32_t c) { /* le caractère affichable (UTF-8) ou son nom */
+  static char g[8];
+  if (c <= 32) return CTRL[c];
+  if (c == 127) return "DEL";
+  if (c == 0xA0) return "nbsp";
+  if (c == 0xAD) return "shy";
+  g[utf8_enc(c, (unsigned char *)g)] = 0;
+  return g;
+}
+
+static char *padc(const char *s, int w) { /* s complété par des espaces jusqu'à w caractères (UTF-8) */
+  static char d[24];
+  int n = 0, j = 0;
+  for (; *s; s++) { d[j++] = *s; n += (*s & 0xC0) != 0x80; }
+  while (n++ < w) d[j++] = ' ';
+  d[j] = 0;
+  return d;
+}
+
+void ascii_table(void) {
+  out_clear();
+  outf("ASCII : 7 bits, 128 caractères (0 à 127).");
+  outf("0-31 et 127 : caractères de contrôle.");
+  outf("'0' = 48, 'A' = 65, 'a' = 97 (a - A = 32).");
+  outf("");
+  outf("Déc Hx Binaire Car | Déc Hx Binaire Car");
+  for (int i = 0; i < 64; i++) {
+    char b1[8], b2[8], g1[8];
+    bits_n(i, 7, b1);
+    bits_n(i + 64, 7, b2);
+    strcpy(g1, glyph(i));
+    outf("%3d %02X %s %-3s | %3d %02X %s %s", i, i, b1, g1, i + 64, i + 64, b2, glyph(i + 64));
+  }
+}
+
+void latin1_table(void) {
+  out_clear();
+  outf("ISO 8859-1 (Latin-1) : 8 bits, 256 car.");
+  outf("0-127 = ASCII ; 128-159 : contrôle ;");
+  outf("160-255 : accents et symboles. Code = U+00xx.");
+  outf("");
+  outf("Déc Hx Car       | Déc Hx Car");
+  for (int i = 0xA0; i < 0xD0; i++) {
+    char g1[24];
+    strcpy(g1, padc(glyph(i), 9));
+    outf("%3d %02X %s | %3d %02X %s", i, i, g1, i + 48, i + 48, glyph(i + 48));
+  }
+  outf("");
+  outf("ANSI (Windows-1252) = ISO 8859-1, sauf");
+  outf("128-159 utilisés pour d'autres caractères :");
+  for (int i = 0; i < 32; i++)
+    if (ANSI[i]) outf("  %3d %02X  %s U+%04X", 128 + i, 128 + i, padc(glyph(ANSI[i]), 3), ANSI[i]);
+}
+
+void unicode_info(void) {
+  out_clear();
+  outf("Unicode : un numéro (point de code) pour");
+  outf("chaque caractère de toutes les écritures,");
+  outf("de U+0000 à U+10FFFF (noté en hexa).");
+  outf("U+0000 à U+007F = ASCII ; U+0080 à U+00FF");
+  outf("= ISO 8859-1. Ex : é = U+00E9, € = U+20AC.");
+  outf("");
+  outf("UTF-8 : 1 à 4 octets selon le code.");
+  outf("  U+0000-007F     0xxxxxxx");
+  outf("  U+0080-07FF     110xxxxx 10xxxxxx");
+  outf("  U+0800-FFFF     1110xxxx 10xxxxxx");
+  outf("                  10xxxxxx");
+  outf("  U+10000-10FFFF  11110xxx 10xxxxxx");
+  outf("                  10xxxxxx 10xxxxxx");
+  outf("On écrit les bits du code dans les x,");
+  outf("en partant de la droite.");
+  outf("");
+  outf("Récapitulatif :");
+  outf("  ASCII       7 bits  128 car.  1963");
+  outf("  ISO 8859-1  8 bits  256 car.  Europe Ouest");
+  outf("  ANSI 1252   8 bits  256 car.  Windows");
+  outf("  Unicode     UTF-8 / UTF-16 / UTF-32");
+  outf("  UTF-8 est compatible ASCII : un texte");
+  outf("  ASCII est déjà de l'UTF-8.");
+}
+
+static void char_one(uint32_t c) {
+  char bin[40], g[48], hex[12];
+  unsigned char b[4];
+  bits_n(c, c < 0x100 ? 8 : c < 0x10000 ? 16 : 24, bin);
+  grouped(bin, 4, g);
+  to_base(c, 16, hex);
+  outf("« %s » : U+%04lX", glyph(c), (unsigned long)c);
+  outf("  Décimal %lu ; hexa %s", (unsigned long)c, hex);
+  outf("  Binaire %s", g);
+  int ansi = c < 0x80 || (c >= 0xA0 && c < 0x100) ? (int)c : -1;
+  for (int i = 0; i < 32; i++)
+    if (ANSI[i] && ANSI[i] == c) ansi = 128 + i;
+  outf("  ASCII : %s", c < 0x80 ? "oui" : "non (> 127)");
+  if (c < 0x100 && (c < 0x80 || c >= 0xA0)) outf("  ISO 8859-1 : %02lX (1 octet)", (unsigned long)c);
+  else outf("  ISO 8859-1 : absent");
+  if (ansi >= 0) outf("  ANSI (1252) : %02X (1 octet)", ansi);
+  else outf("  ANSI (1252) : absent");
+  int n = utf8_enc(c, b);
+  char hx[16] = "", bits[48] = "", t[12];
+  for (int i = 0; i < n; i++) {
+    sprintf(t, "%s%02X", i ? " " : "", b[i]);
+    strcat(hx, t);
+    bits_n(b[i], 8, t);
+    if (i) strcat(bits, " ");
+    strcat(bits, t);
+  }
+  outf("  UTF-8 : %s (%d octet%s)", hx, n, n > 1 ? "s" : "");
+  outf("    %s", bits);
+  outf("");
+}
+
+bool char_explain(const char *s) {
+  out_clear();
+  char d[FIELDLEN];
+  strip(s, d);
+  uint32_t c;
+  const char *num = NULL;
+  int base = 10;
+  if ((d[0] == 'U' || d[0] == 'u') && d[1] == '+') num = d + 2, base = 16;
+  else if (d[0] == '0' && (d[1] == 'x' || d[1] == 'X')) num = d + 2, base = 16;
+  else if (d[0] && strspn(d, "0123456789") == strlen(d)) num = d;
+  if (num) {
+    if (!parse_base(num, base, &c) || c > 0x10FFFF) {
+      outf("Erreur : code invalide (max U+10FFFF).");
+      return false;
+    }
+    char_one(c);
+    return true;
+  }
+  if (!s[0]) { outf("Tape un texte, ou un code : 65, 0x41, U+00E9."); return false; }
+  for (const char *p = s; *p;) {
+    int n = utf8_dec(p, &c);
+    if (!n) { outf("Erreur : texte mal encodé."); return false; }
+    char_one(c);
+    p += n;
+  }
+  return true;
+}
+
 void binaire_app(void) {
   static const char *const menu[] = {"Conversion de bases", "Addition / soustraction", "Complément à 2",
-                                     "Flottants (IEEE 754)", "Entraînement"};
+                                     "Flottants (IEEE 754)", "Entraînement",
+                                     "Encodage des caractères"};
+  static const char *const enc[] = {"Table ASCII", "ISO 8859-1 et ANSI", "Unicode et UTF-8", "Caractère / code"};
+  static char ch[1][FIELDLEN] = {"A"};
+  static const char *const l_ch[] = {"Texte ou code"};
   static const char *const from[] = {"Depuis le décimal", "Depuis le binaire", "Depuis l'hexadécimal",
                                      "Depuis l'octal"};
   static const int bases[] = {10, 2, 16, 8};
@@ -416,7 +591,7 @@ void binaire_app(void) {
   static const char *const l_c2e[] = {"Entier", "Nb de bits"};
   static const char *const l_c2d[] = {"Bits"};
   for (;;) {
-    int m = ui_menu("NSI", menu, 5), k;
+    int m = ui_menu("NSI", menu, 6), k;
     if (m < 0) return;
     switch (m) {
       case 0:
@@ -436,6 +611,13 @@ void binaire_app(void) {
         while (ui_form("Flottant 32 bits", l_nombre, fl, 1)) { ieee_explain(fl[0]); ui_text("IEEE 754", ""); }
         break;
       case 4: quiz(); break;
+      case 5:
+        if ((k = ui_menu("Encodage", enc, 4)) < 0) break;
+        if (k == 0) { ascii_table(); ui_text(enc[0], ""); }
+        else if (k == 1) { latin1_table(); ui_text(enc[1], ""); }
+        else if (k == 2) { unicode_info(); ui_text(enc[2], ""); }
+        else while (ui_form(enc[3], l_ch, ch, 1)) { char_explain(ch[0]); ui_text(enc[3], ""); }
+        break;
     }
   }
 }

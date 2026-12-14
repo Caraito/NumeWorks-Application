@@ -536,7 +536,8 @@ void physchim_app(void) {
   static const char *const menu[] = {"Équilibrer une équation", "Oxydoréduction", "Tableau d'avancement",
                                      "Masse molaire", "Quantité de matière", "Formules de physique"};
   static const char *const redox[] = {"Demi-équation", "Équation bilan", "Couples connus"};
-  static const char *const phys[] = {"Mécanique", "Électricité", "Ondes et lumière", "Matière et fluides"};
+  static const char *const phys[] = {"Mécanique", "Électricité", "Ondes et lumière", "Matière et fluides",
+                                     "Gravitation et champs"};
   static const char *const l_eq[] = {"Réactifs", "Produits", "n init (mol)"};
   static const char *const l_mm[] = {"Formule"};
   static const char *const l_demi[] = {"Espèce", "Conjuguée"};
@@ -559,7 +560,7 @@ void physchim_app(void) {
       case 2: while (ui_form("Avancement", l_eq, eq, 3)) { avancement_explain(eq[0], eq[1], eq[2]); ui_text("Avancement", ""); } break;
       case 3: while (ui_form("Masse molaire", l_mm, mm, 1)) { masse_explain(mm[0]); ui_text("Masse molaire", ""); } break;
       case 4: formules_menu(0); break;
-      case 5: if ((r = ui_menu("Formules de physique", phys, 4)) >= 0) formules_menu(r + 1); break;
+      case 5: if ((r = ui_menu("Formules de physique", phys, 5)) >= 0) formules_menu(r + 1); break;
     }
   }
 }

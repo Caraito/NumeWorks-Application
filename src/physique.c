@@ -64,6 +64,16 @@ static const formula_t FORMS[] = {
     {"Mariotte P1·V1 = P2·V2", 1, 4, 0, {{"P1", "", 1}, {"V1", "", 1}, {"P2", "", -1}, {"V2", "", -1}}, {0}},
     {"A = \xce\xb5·l·c (Beer-Lambert)", 1, 4, 0,
      {{"A", "", 1}, {"\xce\xb5 (L/mol/cm)", "L/mol/cm", -1}, {"l (cm)", "cm", -1}, {"c (mol/L)", "mol/L", -1}}, {0}},
+    /* 24 : gravitation et champs */
+    {"F = G·mA·mB / d^2", 6.674e-11, 4, 0,
+     {{"F (N)", "N", 1}, {"mA (kg)", "kg", -1}, {"mB (kg)", "kg", -1}, {"d (m)", "m", 2}}, {0}},
+    {"g = G·M / d^2 (champ)", 6.674e-11, 3, 0, {{"g (N/kg)", "N/kg", 1}, {"M (kg)", "kg", -1}, {"d (m) = R+h", "m", 2}},
+     {"", "5.97e24", "6.37e6"}},
+    {"P = m·g (poids)", 1, 3, 0, {{"P (N)", "N", 1}, {"m (kg)", "kg", -1}, {"g (N/kg)", "N/kg", -1}}, {"", "", "9.81"}},
+    {"F = k·qA·qB / d^2 (Coulomb)", 8.988e9, 4, 0,
+     {{"F (N)", "N", 1}, {"qA (C)", "C", -1}, {"qB (C)", "C", -1}, {"d (m)", "m", 2}}, {0}},
+    {"F = q·E (champ électrique)", 1, 3, 0, {{"F (N)", "N", 1}, {"q (C)", "C", -1}, {"E (N/C)", "N/C", -1}}, {0}},
+    {"E = U / d (condensateur)", 1, 3, 0, {{"E (V/m)", "V/m", 1}, {"d (m)", "m", 1}, {"U (V)", "V", -1}}, {0}},
 };
 #define NFORMS (int)(sizeof FORMS / sizeof FORMS[0])
 
@@ -71,7 +81,7 @@ static const struct {
   const char *title;
   int first, n;
 } GROUPS[] = {{"Quantité de matière", 0, 4}, {"Mécanique", 4, 6}, {"Électricité", 10, 4},
-              {"Ondes et lumière", 14, 6},   {"Matière et fluides", 20, 4}};
+              {"Ondes et lumière", 14, 6},   {"Matière et fluides", 20, 4}, {"Gravitation et champs", 24, 6}};
 
 static void name_of(char *d, const char *lab) { /* "n (mol)" -> "n" */
   int i = 0;

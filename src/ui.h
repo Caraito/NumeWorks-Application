@@ -78,5 +78,9 @@ void bin_op_explain(const char *a, const char *b, bool sub);
 void c2_encode_explain(const char *val, const char *bits);
 void c2_decode_explain(const char *bits);
 void ieee_explain(const char *val);
+void ascii_table(void);
+void latin1_table(void);
+void unicode_info(void);
+bool char_explain(const char *s); /* texte, ou code : 65, 0x41, U+00E9 */
 
 #endif
