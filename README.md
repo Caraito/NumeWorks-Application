@@ -109,7 +109,7 @@ Très improbable avec une simple application, mais au cas où :
 
 **Nombre dérivé (t(h))** : entrer les coefficients de f(x) = ax³ + bx² + cx + d (0 si le terme est absent) et le point a. L'outil calcule f(a), développe f(a + h), simplifie le taux d'accroissement t(h) = (f(a + h) − f(a)) / h, en déduit la limite quand h → 0 (= f'(a)), vérifie avec t(0,1), t(0,01), t(0,001) et donne l'équation de la tangente.
 
-**Dérivées usuelles** : tableau des 8 dérivées de référence (k, x, x², x³, xⁿ, 1/x, √x, eˣ) avec le domaine de définition et le domaine de dérivabilité (R = ]−∞ ; +∞[, R* = R privé de 0). **OK** affiche les règles.
+**Dérivées usuelles** : tableau des dérivées de référence du cours (k, x, x², xⁿ avec n ∈ ℕ, √x, 1/x, xⁿ avec n entier négatif) avec le domaine de définition et le domaine de dérivabilité (R = ]−∞ ; +∞[, R* = R privé de 0). **OK** affiche les règles.
 
 **Règles et méthode** : opérations (somme, produit, quotient, inverse, g(ax + b), eᵘ), tangente, lien avec les variations, et les démonstrations du cours par t(h) pour x², 1/x et √x (non dérivable en 0).
 

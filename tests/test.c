@@ -298,6 +298,7 @@ int main(void) {
   derivees_regles();
   expect("dérivée racine", "\xe2\x88\x9ax | 1/(2\xe2\x88\x9ax) | [0 ; +\xe2\x88\x9e[ | ]0 ; +\xe2\x88\x9e[");
   expect("dérivée inverse", "1/x | -1/x^2 | R* | R*");
+  expect("dérivée x^n négatif", "x^n | n\xc2\xb7x^(n-1) | R* | R*");
   latin1_table();
   expect("ANSI euro", "128 | 80 | \xe2\x82\xac | U+20AC");
   char_explain("U+00E9");

@@ -667,24 +667,25 @@ void derivee_locale_explain(const char *sp, const char *sq, const char *sr, cons
   outf("coefficient directeur : f'(%s) = %s", A, D);
 }
 
-/* Les 8 dérivées de référence : f, f', domaine de définition, domaine de dérivabilité. */
-static const char *const DER[8][4] = {
+/* Les dérivées de référence (cours) : f, f', domaine de définition, domaine de dérivabilité. */
+static const char *const DER[][4] = {
     {"k", "0", "R", "R"},
     {"x", "1", "R", "R"},
     {"x^2", "2x", "R", "R"},
-    {"x^3", "3x^2", "R", "R"},
     {"x^n", "n" "\xc2\xb7" "x^(n-1)", "R", "R"},
-    {"1/x", "-1/x^2", "R*", "R*"},
     {SQRT "x", "1/(2" SQRT "x)", "[0 ; +" INF "[", "]0 ; +" INF "["},
-    {"e^x", "e^x", "R", "R"},
+    {"1/x", "-1/x^2", "R*", "R*"},
+    {"x^n", "n" "\xc2\xb7" "x^(n-1)", "R*", "R*"},
 };
+enum { NDER = sizeof DER / sizeof DER[0] };
 
 void derivees_regles(void) {
   out_clear();
   out_title("Dérivées usuelles");
   out_head("f(x)|f'(x)|Df|Dérivable");
-  for (int i = 0; i < 8; i++) out_row("%s|%s|%s|%s", DER[i][0], DER[i][1], DER[i][2], DER[i][3]);
-  outf("k réel ; n entier, n >= 1");
+  for (int i = 0; i < NDER; i++) out_row("%s|%s|%s|%s", DER[i][0], DER[i][1], DER[i][2], DER[i][3]);
+  outf("k réel ; x^n sur R : n entier >= 0");
+  outf("x^n sur R* : n entier < 0");
   outf("R = ]-" INF " ; +" INF "[ ; R* = R privé de 0");
   outf(SQRT "x : définie en 0 mais PAS dérivable en 0");
   outf("");
@@ -732,7 +733,7 @@ static void derivees_table(void) {
     ui_header("Dérivées usuelles", "OK : règles");
     eadk_display_push_rect_uniform((eadk_rect_t){X0, Y0, 312, HH}, C_HEAD);
     for (int j = 0; j < 4; j++) ui_str(cx[j] + 6, Y0 + 3, head[j], false, eadk_color_white, C_HEAD);
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < NDER; i++) {
       int y = Y0 + HH + i * RH;
       eadk_color_t bg = i % 2 ? zebra : C_BG;
       eadk_display_push_rect_uniform((eadk_rect_t){X0, y, 312, RH}, bg);
@@ -740,9 +741,10 @@ static void derivees_table(void) {
       ui_math(cx[0] + 8, y + 4, DER[i][0], C_TEXT, bg);
       ui_math(cx[1] + 8, y + 4, DER[i][1], RGB(30, 100, 220), bg);
       ui_str(cx[2] + 6, y + 5, DER[i][2], false, C_TEXT, bg);
-      ui_str(cx[3] + 6, y + 5, DER[i][3], false, i == 6 ? C_BAD : C_TEXT, bg);
+      ui_str(cx[3] + 6, y + 5, DER[i][3], false, i == 4 ? C_BAD : C_TEXT, bg);
     }
-    for (int j = 1; j < 4; j++) eadk_display_push_rect_uniform((eadk_rect_t){cx[j], Y0, 1, HH + 8 * RH}, line);
+    for (int j = 1; j < 4; j++) eadk_display_push_rect_uniform((eadk_rect_t){cx[j], Y0, 1, HH + NDER * RH}, line);
+    ui_str(X0, Y0 + HH + NDER * RH + 4, "x^n : n >= 0 sur R, n < 0 sur R*", false, C_TEXT, C_BG);
     eadk_event_t e = ui_event(-1);
     if (e == eadk_event_back) return;
     if (e == eadk_event_ok || e == eadk_event_exe) { derivees_regles(); ui_text("Dérivation : règles", ""); }
