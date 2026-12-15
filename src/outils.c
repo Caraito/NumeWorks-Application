@@ -166,16 +166,22 @@ static void ints(char f[3][FIELDLEN], bool unique) {
     } while (dup);
   }
   out_clear();
-  outf("%ld nombre%s entre %ld et %ld%s :", n, n > 1 ? "s" : "", lo, hi, unique ? ", sans doublon" : "");
+  if (n == 1) { out_result("%ld", v[0]); outf("(entre %ld et %ld)", lo, hi); return; }
+  out_title("%ld nombres entre %ld et %ld%s", n, lo, hi, unique ? ", sans doublon" : "");
   out_list(v, n);
-  if (n > 1) {
-    memcpy(sorted, v, n * sizeof v[0]);
-    for (int i = 1; i < n; i++) /* tri par insertion */
-      for (int j = i; j > 0 && sorted[j - 1] > sorted[j]; j--) { long t = sorted[j]; sorted[j] = sorted[j - 1]; sorted[j - 1] = t; }
-    outf("");
-    outf("Triés :");
-    out_list(sorted, n);
-  }
+  memcpy(sorted, v, n * sizeof v[0]);
+  for (int i = 1; i < n; i++) /* tri par insertion */
+    for (int j = i; j > 0 && sorted[j - 1] > sorted[j]; j--) { long t = sorted[j]; sorted[j] = sorted[j - 1]; sorted[j - 1] = t; }
+  outf("");
+  out_title("Triés");
+  out_list(sorted, n);
+  double sum = 0;
+  for (int i = 0; i < n; i++) sum += v[i];
+  char m[24];
+  fmt_num(m, sum / n);
+  outf("");
+  out_head("Plus petit|Plus grand|Moyenne");
+  out_row("%ld|%ld|%s", sorted[0], sorted[n - 1], m);
 }
 
 static void dice(char f[2][FIELDLEN]) {
@@ -186,17 +192,26 @@ static void dice(char f[2][FIELDLEN]) {
     return;
   }
   for (int i = 0; i < n; i++) sum += v[i] = 1 + rnd(faces);
-  outf("%ld dé%s à %ld faces :", n, n > 1 ? "s" : "", faces);
+  out_title("%ld dé%s à %ld faces", n, n > 1 ? "s" : "", faces);
   out_list(v, n);
   outf("");
-  outf("Total : %ld", sum);
+  out_result("Total : %ld", sum);
+  if (n > 1 && faces <= 12) {
+    outf("");
+    out_head("Face|Sorties");
+    for (long f = 1; f <= faces; f++) {
+      int k = 0;
+      for (int i = 0; i < n; i++) k += v[i] == f;
+      out_row("%ld|%d", f, k);
+    }
+  }
 }
 
 static void coins(char f[1][FIELDLEN]) {
   long n;
   out_clear();
   if (!get_long(f[0], 1, 500, &n)) { outf("Erreur : de 1 à 500 lancers."); return; }
-  if (n == 1) { outf("Résultat : %s", rnd(2) ? "PILE" : "FACE"); return; }
+  if (n == 1) { out_result("%s", rnd(2) ? "PILE" : "FACE"); return; }
   char line[COLS + 1] = "";
   int pile = 0;
   for (int i = 0; i < n; i++) {
@@ -207,8 +222,9 @@ static void coins(char f[1][FIELDLEN]) {
   }
   outf("%s", line);
   outf("");
-  outf("Pile : %d  (%ld %%)", pile, pile * 100 / n);
-  outf("Face : %ld  (%ld %%)", n - pile, (n - pile) * 100 / n);
+  out_head("Côté|Nombre|Pourcentage");
+  out_row("Pile|%d|%ld %%", pile, pile * 100 / n);
+  out_row("Face|%ld|%ld %%", n - pile, (n - pile) * 100 / n);
 }
 
 static void shuffle(char f[1][FIELDLEN]) {
@@ -218,7 +234,7 @@ static void shuffle(char f[1][FIELDLEN]) {
   if (!get_long(f[0], 2, 200, &n)) { outf("Erreur : n entre 2 et 200."); return; }
   for (int i = 0; i < n; i++) v[i] = i + 1;
   for (int i = n - 1; i > 0; i--) { int j = rnd(i + 1); long t = v[i]; v[i] = v[j]; v[j] = t; } /* Fisher-Yates */
-  outf("Les nombres de 1 à %ld mélangés :", n);
+  out_title("Les nombres de 1 à %ld mélangés", n);
   out_list(v, n);
 }
 
@@ -322,18 +338,19 @@ void batterie_app(void) {
     out_clear();
     char sv[16];
     fmt_num(sv, avg);
-    if (hasv) outf("Estimation d'après la tension : %s V", sv);
-    else outf("Tension illisible : niveau système (pas de 20 %%)");
-    outf("Niveau système (icône) : %d %%", lvl);
-    outf("État : %s", charging ? "en charge" : "sur batterie");
-    if (charging) outf("En charge : la tension (et le %%) sont faussés.");
-    outf("Depuis l'ouverture : %lu min, %+d %%", (unsigned long)min, pct - p0);
+    out_head("Mesure|Valeur");
+    if (hasv) out_row("Tension|%s V", sv);
+    else out_row("Tension|illisible");
+    out_row("Niveau système|%d %%", lvl);
+    out_row("État|%s", charging ? "en charge" : "sur batterie");
+    out_row("Depuis l'ouverture|%lu min, %+d %%", (unsigned long)min, pct - p0);
     if (!charging && min >= 10 && p0 > pct) /* au rythme constaté depuis l'ouverture */
-      outf("Temps restant mesuré : environ %lu h", (unsigned long)(pct * min / (p0 - pct) / 60));
+      out_row("Temps restant|environ %lu h", (unsigned long)(pct * min / (p0 - pct) / 60));
     else if (!charging)
-      outf("Temps restant : laisse l'écran ouvert 10 min");
-    eadk_display_push_rect_uniform((eadk_rect_t){0, 96, 320, 120}, C_BG);
-    for (int i = 0; i < nout; i++) ui_str(8, 100 + i * 17, out[i], false, C_TEXT, C_BG);
+      out_row("Temps restant|ouvert 10 min requis");
+    if (charging) outf("En charge : la tension (et le %%) sont faussés.");
+    else if (!hasv) outf("Niveau système utilisé (pas de 20 %%).");
+    ui_draw_lines(96, 218);
 
     eadk_event_t e = ui_event(1000);
     if (e == eadk_event_back || g_quit) return;

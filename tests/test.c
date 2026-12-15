@@ -37,13 +37,14 @@ int main(void) {
   chimie_explain("CH4+O2", "CO2+H2O");
   expect("combustion", "CH4 + 2 O2 \xe2\x86\x92 CO2 + 2 H2O");
   chimie_explain("Ca(OH)2 + HCl", "CaCl2 + H2O");
-  expect("parenthèses", "Ca(OH)2 + 2 HCl \xe2\x86\x92 CaCl2 + 2 H2O");
+  expect("parenthèses", "Ca(OH)2 + 2 HCl");
+  expect("parenthèses 2", "\xe2\x86\x92 CaCl2 + 2 H2O");
   chimie_explain("CuSO4.5H2O", "CuSO4+H2O");
   expect("hydrate", "CuSO4.5H2O \xe2\x86\x92 CuSO4 + 5 H2O");
   chimie_explain("MnO4^-+Fe^2++H^+", "Mn^2++Fe^3++H2O");
   expect("ions", "MnO4^- + 5 Fe^2+ + 8 H^+");
   expect("ions 2", "\xe2\x86\x92 Mn^2+ + 5 Fe^3+ + 4 H2O");
-  expect("charges", "Charges : +17 = +17");
+  expect("charges", "Charges | +17 | +17");
   chimie_explain("Fe^3+ + e^-", "Fe^2+");
   expect("électron", "Fe^3+ + e^- \xe2\x86\x92 Fe^2+");
   chimie_explain("K4[Fe(CN)6]+KMnO4+H2SO4", "KHSO4+Fe2(SO4)3+MnSO4+HNO3+CO2+H2O");
@@ -60,13 +61,14 @@ int main(void) {
 
   masse_explain("C6H12O6");
   expect("masse molaire", "M = 180.156 g/mol");
-  expect("masse détail", "C  : 6 x 12.011 = 72.066");
+  expect("masse détail", "C | 6 | 12.011 | 72.066");
   masse_explain("Ca(OH)2");
   expect("masse parenthèses", "M = 74.092 g/mol");
 
   demi_explain("MnO4^-", "");
   expect("demi auto", "Couple MnO4^- / Mn^2+");
-  expect("demi MnO4", "MnO4^- + 8 H^+ + 5 e^- = Mn^2+ + 4 H2O");
+  expect("demi MnO4", "MnO4^- + 8 H^+ + 5 e^-");
+  expect("demi MnO4 2", "= Mn^2+ + 4 H2O");
   demi_explain("Fe^2+", "");
   expect("demi 2 couples", "Fe^2+ appartient à 2 couples");
   expect("demi Fe3", "Fe^3+ + e^- = Fe^2+");
@@ -76,15 +78,16 @@ int main(void) {
   demi_explain("Zn", "Zn^2+");
   expect("demi manuel inversé", "Zn^2+ + 2 e^- = Zn");
   demi_explain("CH3CH2OH", "");
-  expect("demi éthanol", "CH3COOH + 4 H^+ + 4 e^- = CH3CH2OH + H2O");
+  expect("demi éthanol", "CH3COOH + 4 H^+ + 4 e^-");
+  expect("demi éthanol 2", "= CH3CH2OH + H2O");
   demi_explain("Xe", "");
   expect("demi inconnu", "pas de couple");
   bilan_explain("MnO4^-", "Fe^2+");
-  expect("bilan oxydant", "Oxydant : MnO4^-");
-  expect("bilan facteur", "(x 5)");
+  expect("bilan oxydant", "Oxydant | MnO4^-");
+  expect("bilan facteur", "(\xc3\x97 5)");
   expect("bilan", "MnO4^- + 5 Fe^2+ + 8 H^+");
   bilan_explain("Fe^2+", "H2O2");
-  expect("bilan H2O2", "Oxydant : H2O2");
+  expect("bilan H2O2", "Oxydant | H2O2");
   expect("bilan H2O2 éq", "H2O2 + 2 Fe^2+ + 2 H^+");
   bilan_explain("Cu", "Ag^+");
   expect("bilan métaux", "2 Ag^+ + Cu \xe2\x86\x92 2 Ag + Cu^2+");
@@ -94,8 +97,9 @@ int main(void) {
   avancement_explain("CH4+O2", "CO2+H2O", "2, 3");
   expect("limitant", "Réactif limitant : O2");
   expect("xmax", "x max = 1.5 mol");
-  expect("final réactif", "CH4 : 2 - 1 x max = 0.5");
-  expect("final produit", "H2O : 0 + 2 x max = 3");
+  expect("en cours", "En cours | x | 2 - x | 3 - 2x | x | 2x");
+  expect("final", "Final | 1.5 | 0.5 | 0 | 1.5 | 3");
+  expect("x max réactif", "O2 | 3 / 2 | 1.5");
   avancement_explain("CH4+O2", "CO2+H2O", "2, 4");
   expect("stoechio", "stoechiométrique");
   avancement_explain("CH4+O2", "CO2+H2O", "2");
@@ -105,47 +109,47 @@ int main(void) {
     char q[5][FIELDLEN] = {"", "H2O", "9"};
     formule_explain(0, q);
     expect("n=m/M formule", "M calculée à partir de la formule H2O");
-    expect("n=m/M M", "M = 18.015 g/mol");
-    expect("n=m/M", "Résultat : n = 0.4996 mol");
+    expect("n=m/M M", "M | 18.015 | g/mol");
+    expect("n=m/M", "n = 0.4996 mol");
     char d[5][FIELDLEN] = {"0.1", "", "0.01", "100"};
     formule_explain(3, d);
-    expect("dilution", "Résultat : V1 = 10");
+    expect("dilution", "V1 = 10");
     char e[5][FIELDLEN] = {"1", "", ""};
     formule_explain(1, e);
     expect("deux vides", "exactement une case");
     char ec[5][FIELDLEN] = {"", "2", "3"};
     formule_explain(4, ec);
-    expect("Ec", "Résultat : Ec = 9 J");
+    expect("Ec", "Ec = 9 J");
     char ev[5][FIELDLEN] = {"9", "2", ""};
     formule_explain(4, ev);
-    expect("Ec -> v", "Résultat : v = 3 m/s");
+    expect("Ec -> v", "v = 3 m/s");
     char gr[5][FIELDLEN] = {"", "5.972e24", "70", "6.371e6"};
     formule_explain(9, gr);
-    expect("gravitation", "Résultat : F = 687.");
+    expect("gravitation", "F = 687.");
     char ur[5][FIELDLEN] = {"12", "", "0.5"};
     formule_explain(10, ur);
-    expect("U=RI", "Résultat : R = 24 \xce\xa9");
+    expect("U=RI", "R = 24 \xce\xa9");
     char ph[5][FIELDLEN] = {"", "500"};
     formule_explain(16, ph);
-    expect("photon eV", "Résultat : E = 2.4797 eV");
+    expect("photon eV", "E = 2.4797 eV");
     char sn[5][FIELDLEN] = {"1", "30", "1.5", ""};
     formule_explain(17, sn);
-    expect("Snell", "Résultat : i2 = 19.4712");
+    expect("Snell", "i2 = 19.4712");
     char tot[5][FIELDLEN] = {"1.5", "60", "1", ""};
     formule_explain(17, tot);
     expect("réflexion totale", "réflexion totale");
     char cj[5][FIELDLEN] = {"", "-30", "10"};
     formule_explain(18, cj);
-    expect("conjugaison", "Résultat : OA' = 15 cm");
+    expect("conjugaison", "OA' = 15 cm");
     char cf[5][FIELDLEN] = {"", "-10", "10"};
     formule_explain(18, cf);
     expect("objet au foyer", "infini");
     char w[5][FIELDLEN] = {"", "10", "5", "60"};
     formule_explain(8, w);
-    expect("travail cos", "Résultat : W = 25 J");
+    expect("travail cos", "W = 25 J");
     char wa[5][FIELDLEN] = {"25", "10", "5", ""};
     formule_explain(8, wa);
-    expect("travail angle", "Résultat : \xce\xb1 = 60");
+    expect("travail angle", "\xce\xb1 = 60");
   }
 
   { /* curseur : gauche, gauche, effacer, π, droite, 1 */
@@ -165,6 +169,8 @@ int main(void) {
   expect("signe", "f(x) < 0 sur ]-1 ; 3[");
   expect("variations", "f croissante sur [1 ; +\xe2\x88\x9e[");
   expect("extremum", "Minimum de f : f(1) = -8");
+  expect("tableau variations", "f(x) |   | \xe2\x86\x98 | -8 | \xe2\x86\x97 |  ");
+  expect("tableau signes", "f(x) |   | + | 0 | - | 0 | + |  ");
   second_degre_explain("-1", "2", "3");
   expect("variations a<0", "f croissante sur ]-\xe2\x88\x9e ; 1]");
   second_degre_explain("1", "-2", "-1");
@@ -181,13 +187,14 @@ int main(void) {
   expect("a nul", "a = 0");
 
   trigo_table();
-  expect("trigo 30", "30\xc2\xb0     \xcf\x80/6      \xe2\x88\x9a" "3/2     1/2");
-  expect("trigo 150", "150\xc2\xb0    5\xcf\x80/6     -\xe2\x88\x9a" "3/2    1/2");
-  expect("trigo 270", "270\xc2\xb0    3\xcf\x80/2     0        -1");
-  expect("trigo 315", "315\xc2\xb0    7\xcf\x80/4     \xe2\x88\x9a" "2/2     -\xe2\x88\x9a" "2/2");
+  expect("trigo 30", "30\xc2\xb0 | \xcf\x80/6 | \xe2\x88\x9a" "3/2 | 1/2");
+  expect("trigo 150", "150\xc2\xb0 | 5\xcf\x80/6 | -\xe2\x88\x9a" "3/2 | 1/2");
+  expect("trigo 270", "270\xc2\xb0 | 3\xcf\x80/2 | 0 | -1");
+  expect("trigo 315", "315\xc2\xb0 | 7\xcf\x80/4 | \xe2\x88\x9a" "2/2 | -\xe2\x88\x9a" "2/2");
   meme_point_explain("13\xcf\x80/6", "\xcf\x80/6");
   expect("même point", "13\xcf\x80/6 = \xcf\x80/6 + 2\xcf\x80 \xc3\x97 1");
-  expect("principale", "a : \xcf\x80/6     b : \xcf\x80/6");
+  expect("principale", "a | \xcf\x80/6");
+  expect("principale b", "b | \xcf\x80/6");
   meme_point_explain("-\xcf\x80/3", "5pi/3");
   expect("même point k<0", "k = (a - b) / 2\xcf\x80 = -1");
   expect("k négatif", "+ 2\xcf\x80 \xc3\x97 (-1)");
@@ -195,20 +202,21 @@ int main(void) {
   expect("différents", "points DIFFÉRENTS");
   expect("k fraction", "= -1/8");
   meme_point_explain("3\xcf\x80", "-\xcf\x80");
-  expect("principale pi", "a : \xcf\x80     b : \xcf\x80");
+  expect("principale pi", "a | \xcf\x80");
+  expect("principale pi b", "b | \xcf\x80");
   meme_point_explain("13/6", "\xcf\x80");
   expect("sans pi", "touche \xcf\x80");
   mesures_explain("37\xcf\x80/6");
   expect("mesure étape", "37\xcf\x80/6 = \xcf\x80/6 + 2\xcf\x80 \xc3\x97 3");
-  expect("mesure positive", "positive : \xcf\x80/6");
-  expect("mesure négative", "négative : -11\xcf\x80/6");
-  expect("mesure k=-1", "k = -1 : -11\xcf\x80/6");
+  expect("mesure positive", "Plus petite positive | \xcf\x80/6");
+  expect("mesure négative", "Plus grande négative | -11\xcf\x80/6");
+  expect("mesure k=-1", "-1 | -11\xcf\x80/6");
   mesures_explain("-7\xcf\x80/4");
-  expect("mesure principale neg", "-> \xcf\x80/4");
+  expect("mesure principale neg", "Mesure principale : \xcf\x80/4");
   mesures_explain("-\xcf\x80/2");
-  expect("mesure positive 2", "positive : 3\xcf\x80/2");
+  expect("mesure positive 2", "Plus petite positive | 3\xcf\x80/2");
   mesures_explain("0\xcf\x80");
-  expect("mesure nulle", "négative : -2\xcf\x80");
+  expect("mesure nulle", "Plus grande négative | -2\xcf\x80");
   deg_rad_explain("150");
   expect("deg->rad", "= 5\xcf\x80/6 rad");
   deg_rad_explain("5\xcf\x80/6");
@@ -220,12 +228,14 @@ int main(void) {
   deg_rad_explain("abc");
   expect("deg erreur", "Radians : avec");
   suite_explain(false, "3", "2", "10");
-  expect("arith un", "u(10) = 3 + 10 \xc3\x97 2 = 23");
+  expect("arith un", "u(10) = 3 + 10 \xc3\x97 2");
+  expect("arith un 2", "u(10) = 23");
   expect("arith somme", "= 143");
   suite_explain(true, "2", "3", "5");
   expect("geo un", "= 486");
   expect("geo somme", "= 728");
   expect("geo variation", "croissante");
+  expect("geo termes", "3 | 54 | 3");
 
   if (pct_from_voltage(4.2f) != 100 || pct_from_voltage(3.82f) != 50 || pct_from_voltage(3.0f) != 0 ||
       pct_from_voltage(3.85f) != 56) {
@@ -235,12 +245,12 @@ int main(void) {
   }
 
   bin_convert_explain("156", 10);
-  expect("dec->bin", "Binaire     : 1001 1100");
-  expect("dec->hex", "Hexadécimal : 9C");
-  expect("dec->oct", "Octal       : 234");
-  expect("divisions", "156 = 2 x 78 + 0");
+  expect("dec->bin", "Binaire (2) | 1001 1100");
+  expect("dec->hex", "Hexadécimal (16) | 9C");
+  expect("dec->oct", "Octal (8) | 234");
+  expect("divisions", "156 | 78 | 0");
   bin_convert_explain("9c", 16);
-  expect("hex->dec", "Décimal     : 156");
+  expect("hex->dec", "Décimal (10) | 156");
   expect("hex puissances", "9x16^1 + 12x16^0");
   bin_convert_explain("102", 2);
   expect("bin invalide", "Erreur");
@@ -254,7 +264,7 @@ int main(void) {
 
   c2_encode_explain("-37", "8");
   expect("C2", "Résultat : 1101 1011");
-  expect("C2 hexa", "Hexadécimal : DB");
+  expect("C2 hexa", "Hexadécimal | DB");
   c2_encode_explain("200", "8");
   expect("C2 hors limites", "de -128 à 127");
   c2_decode_explain("11011011");
@@ -268,10 +278,11 @@ int main(void) {
   expect("IEEE exact", "Représentation exacte");
 
   ascii_table();
+  expect("ASCII plages", "65 à 90 | 41-5A | majuscules A à Z");
   expect("ASCII ligne 4x", "4x  @ A B C D E F G H I J K L M N O");
-  expect("ASCII LF", "10 LF");
+  expect("ASCII LF", "10 | LF | saut de ligne");
   derivee_locale_explain("0", "1", "-3", "2", "2");
-  expect("dérivée f(a)", "1) f(2) = 0");
+  expect("dérivée f(a)", "f(2) = 0");
   expect("dérivée f(a+h)", "f(2 + h) = (2 + h)^2 - 3(2 + h) + 2");
   expect("dérivée développée", "= h^2 + h");
   expect("dérivée t(h)", "t(h) = h + 1");
@@ -285,19 +296,19 @@ int main(void) {
   derivee_locale_explain("a", "0", "0", "0", "1");
   expect("dérivée erreur", "Erreur");
   derivees_regles();
-  expect("dérivée racine", "\xe2\x88\x9ax   \xe2\x86\x92 1/(2\xe2\x88\x9ax)    Df = [0 ; +\xe2\x88\x9e[");
-  expect("dérivée inverse", "1/x  \xe2\x86\x92 -1/x^2     Df = R*");
+  expect("dérivée racine", "\xe2\x88\x9ax | 1/(2\xe2\x88\x9ax) | [0 ; +\xe2\x88\x9e[ | ]0 ; +\xe2\x88\x9e[");
+  expect("dérivée inverse", "1/x | -1/x^2 | R* | R*");
   latin1_table();
-  expect("ANSI euro", "128 80  \xe2\x82\xac   U+20AC");
+  expect("ANSI euro", "128 | 80 | \xe2\x82\xac | U+20AC");
   char_explain("U+00E9");
-  expect("é UTF-8", "UTF-8 : C3 A9 (2 octets)");
-  expect("é Latin-1", "ISO 8859-1 : E9");
+  expect("é UTF-8", "UTF-8 | C3 A9 (2 octets)");
+  expect("é Latin-1", "ISO 8859-1 | E9");
   char_explain("Ab");
-  expect("texte A", "Décimal 65 ; hexa 41");
-  expect("texte b", "UTF-8 : 62 (1 octet)");
+  expect("texte A", "Hexadécimal | 41");
+  expect("texte b", "UTF-8 | 62 (1 octet)");
   char_explain("8364");
-  expect("€ ANSI", "ANSI (1252) : 80");
-  expect("€ UTF-8", "UTF-8 : E2 82 AC (3 octets)");
+  expect("€ ANSI", "ANSI (1252) | 80");
+  expect("€ UTF-8", "UTF-8 | E2 82 AC (3 octets)");
   {
     char g[5][FIELDLEN] = {"", "5.97e24", "6.37e6"};
     formule_explain(25, g);

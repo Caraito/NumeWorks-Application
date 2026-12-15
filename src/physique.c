@@ -114,7 +114,7 @@ bool formule_explain(int idx, char f[5][FIELDLEN]) {
       snprintf(m, sizeof m, "Erreur : « %s » n'est pas un nombre.", f[i]);
       return err(m);
     }
-    snprintf(note, sizeof note, "M calculée à partir de la formule %s :", f[i]);
+    snprintf(note, sizeof note, "M calculée à partir de la formule %s.", f[i]);
     v[i] = M;
   }
   if (nempty != 1) {
@@ -149,20 +149,23 @@ bool formule_explain(int idx, char f[5][FIELDLEN]) {
   }
 
   char name[16], a[24];
-  outf("Formule : %s", F->name);
+  out_title("Formule");
+  out_result("%s", F->name);
   outf("");
-  outf("Données :");
-  if (note[0]) outf("  %s", note);
+  out_title("Données");
+  if (note[0]) outf("%s", note);
+  out_head("Grandeur|Valeur|Unité");
   for (int i = 0; i < F->nv; i++) {
     if (i == unk) continue;
     name_of(name, F->v[i].lab);
     fmt_num(a, v[i]);
-    outf("  %s = %s %s", name, a, F->v[i].unit);
+    out_row("%s|%s|%s", name, a, F->v[i].unit[0] ? F->v[i].unit : "-");
   }
   outf("");
   name_of(name, u->lab);
   fmt_num(a, r);
-  outf("Résultat : %s = %s %s", name, a, u->unit);
+  out_title("Résultat : %s", name);
+  out_result("%s = %s %s", name, a, u->unit);
   return true;
 }
 

@@ -16,8 +16,8 @@
 
 /* Petite police : 7x14 px, 45 colonnes. Grande : 10x18 px, 32 colonnes. */
 #define COLS 45
-#define MAXLINES 260
-#define LINELEN 96 /* octets (UTF-8), >= COLS caractères */
+#define MAXLINES 200
+#define LINELEN 128 /* octets (UTF-8), >= COLS caractères */
 #define FIELDLEN 64
 
 extern char out[MAXLINES][LINELEN];
@@ -27,7 +27,17 @@ extern bool g_quit;
 /* Tampon de texte affiché par ui_text(). Les lignes trop longues sont coupées. */
 void out_clear(void);
 void outf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
-bool out_has(const char *needle); /* pour les tests */
+/* Mise en forme (dessinée par ui_text) : titre de section, tableau, résultat encadré.
+ * Dans out_head / out_row, les cellules sont séparées par « | ». */
+#define OUT_TITLE '\x01'
+#define OUT_HEAD '\x02'
+#define OUT_ROW '\x03'
+#define OUT_RESULT '\x04'
+void out_title(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+void out_head(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+void out_row(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+void out_result(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+bool out_has(const char *needle); /* pour les tests ; les cellules s'y lisent « a | b » */
 
 void ui_clear(void);
 void ui_header(const char *title, const char *hint);
@@ -39,11 +49,13 @@ const char *ui_key_text(eadk_event_t e); /* caractère tapé (UTF-8) ou NULL */
 int ui_menu(const char *title, const char *const items[], int n); /* -1 = retour */
 bool ui_form(const char *title, const char *const labels[], char bufs[][FIELDLEN], int n);
 eadk_event_t ui_text(const char *title, const char *hint); /* retour / OK / EXE */
+void ui_draw_lines(int y, int bottom); /* dessine out[] sans défilement */
 void ui_message(const char *title, const char *msg);
 
 void ui_big(int y, const char *s, eadk_color_t fg); /* chiffres 7 segments, centrés */
 void ui_math(int x, int y, const char *s, eadk_color_t fg, eadk_color_t bg); /* grande police, x^2 en exposant */
-int ui_math_width(const char *s);
+int ui_math_width(const char *s); /* largeur en pixels (grande police) */
+#define RESULT_W 292              /* largeur max d'un résultat encadré en grande police */
 
 uint32_t rnd(uint32_t n); /* uniforme dans [0, n) */
 bool parse_double(const char *s, double *v);

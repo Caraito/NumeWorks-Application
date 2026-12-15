@@ -63,7 +63,8 @@ static void groups_table(const char *bin, int g) {
     memcpy(grp, b + i, g);
     uint32_t v;
     parse_base(grp, 2, &v);
-    outf("  %s -> %c", grp, DIGITS[v]);
+    if (i == 0) out_head("Groupe|Chiffre");
+    out_row("%s|%c", grp, DIGITS[v]);
   }
 }
 
@@ -80,8 +81,8 @@ static void powers_sum(const char *digits, int base) {
     strcat(b, t);
   }
   if (!a[0]) strcpy(a, "0");
-  outf("  %s", a);
-  outf("  = %s", b[0] ? b : "0");
+  outf("%s", a);
+  outf("= %s", b[0] ? b : "0");
 }
 
 void bin_convert_explain(const char *s, int base) {
@@ -98,40 +99,46 @@ void bin_convert_explain(const char *s, int base) {
   to_base(v, 16, hex);
   to_base(v, 8, oct);
   to_base(v, base, src);
-  outf("Décimal     : %lu", (unsigned long)v);
-  outf("Binaire     : %s", bin_g);
-  outf("Hexadécimal : %s", hex);
-  outf("Octal       : %s", oct);
+  out_head("Base|Écriture");
+  out_row("Décimal (10)|%lu", (unsigned long)v);
+  out_row("Binaire (2)|%s", bin_g);
+  out_row("Hexadécimal (16)|%s", hex);
+  out_row("Octal (8)|%s", oct);
   outf("");
   if (base == 10) {
-    outf("Binaire : divisions successives par 2");
-    if (!v) outf("  0 = 2 x 0 + 0");
+    out_title("Binaire : divisions successives par 2");
+    out_head("Nombre|÷ 2 =|Reste");
+    if (!v) out_row("0|0|0");
     for (uint32_t x = v; x; x /= 2)
-      outf("  %lu = 2 x %lu + %lu", (unsigned long)x, (unsigned long)(x / 2), (unsigned long)(x % 2));
-    outf("On lit les restes de bas en haut : %s", bin);
+      out_row("%lu|%lu|%lu", (unsigned long)x, (unsigned long)(x / 2), (unsigned long)(x % 2));
+    outf("On lit les restes de bas en haut :");
+    out_result("%s", bin);
   } else if (base == 2) {
-    outf("Décimal : somme des puissances de 2 (bits à 1)");
+    out_title("Décimal : somme des puissances de 2");
+    outf("(on garde les bits à 1)");
     powers_sum(bin, 2);
-    outf("  = %lu", (unsigned long)v);
+    out_result("= %lu", (unsigned long)v);
   } else {
-    outf("Binaire : chaque chiffre -> %d bits", base == 16 ? 4 : 3);
+    out_title("Binaire : chaque chiffre donne %d bits", base == 16 ? 4 : 3);
+    out_head("Chiffre|Bits");
     for (char *p = src; *p; p++) {
       char b[8];
       bits_n(strchr(DIGITS, *p) - DIGITS, base == 16 ? 4 : 3, b);
-      outf("  %c -> %s", *p, b);
+      out_row("%c|%s", *p, b);
     }
-    outf("Décimal : somme des puissances de %d", base);
+    outf("");
+    out_title("Décimal : somme des puissances de %d", base);
     powers_sum(src, base);
-    outf("  = %lu", (unsigned long)v);
+    out_result("= %lu", (unsigned long)v);
   }
   if (base != 16) {
     outf("");
-    outf("Hexadécimal : groupes de 4 bits (depuis la droite)");
+    out_title("Hexa : groupes de 4 bits (depuis la droite)");
     groups_table(bin, 4);
   }
   if (base != 8) {
     outf("");
-    outf("Octal : groupes de 3 bits (depuis la droite)");
+    out_title("Octal : groupes de 3 bits (depuis la droite)");
     groups_table(bin, 3);
   }
 }
@@ -187,13 +194,26 @@ void bin_op_explain(const char *sa, const char *sb, bool sub) {
   snprintf(rs, sizeof rs, "%s%s", neg ? "-" : "", res);
   outf("          %*s", n + 1, rs);
   outf("");
-  if (!sub) outf("Règles : 0+0=0  0+1=1  1+1=10 (0, retenue 1)  1+1+1=11 (1, retenue 1)");
-  else outf("Règles : 0-0=0  1-0=1  1-1=0  0-1 : on emprunte (10-1=1, retenue 1 sur la colonne suivante)");
+  out_result("Résultat : %s", rs);
+  outf("");
+  out_title("Règles");
+  out_head("Opération|Résultat|Retenue");
+  if (!sub) {
+    out_row("0 + 0|0|0");
+    out_row("0 + 1|1|0");
+    out_row("1 + 1|0|1");
+    out_row("1 + 1 + 1|1|1");
+  } else {
+    out_row("0 - 0|0|0");
+    out_row("1 - 0|1|0");
+    out_row("1 - 1|0|0");
+    out_row("0 - 1|1|1 (emprunt)");
+  }
   outf("");
   unsigned long vr = sub ? (unsigned long)(va - vb) : (unsigned long)va + vb;
-  outf("Vérification en décimal :");
-  if (neg) outf("  %lu - %lu = -%lu", (unsigned long)vb, (unsigned long)va, vr);
-  else outf("  %lu %c %lu = %lu", (unsigned long)va, sub ? '-' : '+', (unsigned long)vb, vr);
+  out_title("Vérification en décimal");
+  if (neg) outf("%lu - %lu = -%lu", (unsigned long)vb, (unsigned long)va, vr);
+  else outf("%lu %c %lu = %lu", (unsigned long)va, sub ? '-' : '+', (unsigned long)vb, vr);
 }
 
 void c2_encode_explain(const char *sval, const char *sbits) {
@@ -210,30 +230,31 @@ void c2_encode_explain(const char *sval, const char *sbits) {
   }
   uint32_t mask = n == 32 ? 0xFFFFFFFFu : (1u << n) - 1, enc = (uint32_t)x & mask;
   char b1[40], g1[48];
-  outf("Complément à 2 de %ld sur %ld bits", x, n);
+  out_title("Complément à 2 de %ld sur %ld bits", x, n);
   outf("(on peut coder de %.0f à %.0f)", lo, hi);
   outf("");
   if (x >= 0) {
     outf("%ld est positif : on l'écrit en binaire", x);
-    outf("sur %ld bits (zéros à gauche) :", n);
+    outf("sur %ld bits (zéros à gauche).", n);
   } else {
     uint32_t ax = (uint32_t)(-(int64_t)x);
+    out_head("Étape|Bits");
     bits_n(ax, n, b1); grouped(b1, 4, g1);
-    outf("1) |%ld| = %lu en binaire sur %ld bits :", x, (unsigned long)ax, n);
-    outf("     %s", g1);
+    out_row("1) Valeur absolue %lu|%s", (unsigned long)ax, g1);
     bits_n(~ax & mask, n, b1); grouped(b1, 4, g1);
-    outf("2) On inverse tous les bits :");
-    outf("     %s", g1);
-    outf("3) On ajoute 1 :");
+    out_row("2) Inverser|%s", g1);
+    bits_n(enc, n, b1); grouped(b1, 4, g1);
+    out_row("3) Ajouter 1|%s", g1);
   }
   bits_n(enc, n, b1);
   grouped(b1, 4, g1);
-  outf("     %s", g1);
   outf("");
-  outf("Résultat : %s", g1);
-  outf("Hexadécimal : %lX", (unsigned long)enc);
-  outf("Bit de poids fort = %c -> nombre %s", b1[0], b1[0] == '1' ? "négatif" : "positif ou nul");
-  if (x < 0) outf("Autre méthode : 2^%ld - %ld = %.0f", n, -x, pow(2, n) + x);
+  out_result("Résultat : %s", g1);
+  outf("");
+  out_head("Information|Valeur");
+  out_row("Hexadécimal|%lX", (unsigned long)enc);
+  out_row("Bit de poids fort|%c : %s", b1[0], b1[0] == '1' ? "négatif" : "positif ou nul");
+  if (x < 0) { outf(""); outf("Autre méthode : 2^%ld - %ld = %.0f", n, -x, pow(2, n) + x); }
 }
 
 void c2_decode_explain(const char *sbits) {
@@ -248,32 +269,35 @@ void c2_decode_explain(const char *sbits) {
   }
   char g[48];
   grouped(b, 4, g);
-  outf("%s (%d bits, complément à 2)", g, n);
+  out_result("%s", g);
+  outf("%d bits, complément à 2", n);
   outf("");
   if (b[0] == '0') {
-    outf("Bit de poids fort = 0 -> positif :");
-    outf("on lit le binaire normalement = %lu", (unsigned long)v);
+    outf("Bit de poids fort = 0 : positif,");
+    outf("on lit le binaire normalement.");
+    out_result("Valeur : %lu", (unsigned long)v);
     return;
   }
   uint32_t rest = v & ((1u << (n - 1)) - 1);
   long val = (long)((int64_t)rest - ((int64_t)1 << (n - 1)));
-  outf("Bit de poids fort = 1 -> négatif.");
+  outf("Bit de poids fort = 1 : négatif.");
   outf("");
-  outf("Méthode 1 : le bit de poids fort vaut -2^%d", n - 1);
-  outf("  -%.0f + %lu = %ld", pow(2, n - 1), (unsigned long)rest, val);
+  out_title("Méthode 1 : le bit de poids fort vaut -2^%d", n - 1);
+  outf("-%.0f + %lu = %ld", pow(2, n - 1), (unsigned long)rest, val);
   outf("");
   uint32_t mask = n == 32 ? 0xFFFFFFFFu : (1u << n) - 1, inv = ~v & mask;
   char t[40], tg[48];
   bits_n(inv, n, t);
   grouped(t, 4, tg);
-  outf("Méthode 2 : inverser les bits puis ajouter 1");
-  outf("  inversé : %s", tg);
+  out_title("Méthode 2 : inverser les bits puis + 1");
+  out_head("Étape|Bits");
+  out_row("Inversé|%s", tg);
   bits_n((inv + 1) & mask, n, t);
   grouped(t, 4, tg);
-  outf("  + 1     : %s = %lu", tg, (unsigned long)((inv + 1) & mask));
-  outf("  donc la valeur est -%lu", (unsigned long)((inv + 1) & mask));
+  out_row("+ 1|%s", tg);
+  outf("%s = %lu, donc la valeur est -%lu", tg, (unsigned long)((inv + 1) & mask), (unsigned long)((inv + 1) & mask));
   outf("");
-  outf("Valeur : %ld", val);
+  out_result("Valeur : %ld", val);
 }
 
 void ieee_explain(const char *sval) {
@@ -291,8 +315,9 @@ void ieee_explain(const char *sval) {
   char mb[24], eb[9];
   bits_n(M, 23, mb);
   bits_n(E, 8, eb);
-  outf("IEEE 754 simple précision (32 bits)");
-  outf("= 1 bit de signe + 8 d'exposant + 23 de mantisse");
+  out_title("IEEE 754 simple précision (32 bits)");
+  out_head("Signe|Exposant|Mantisse");
+  out_row("1 bit|8 bits|23 bits");
   outf("");
   if (isinf(f)) {
     outf("%s est trop grand pour 32 bits (max ~3,4e38) : il devient l'infini.", sval);
@@ -311,9 +336,10 @@ void ieee_explain(const char *sval) {
     }
     if (fp > 0) {
       outf("   partie décimale : on multiplie par 2");
+      out_head("Décimale|" "\xc3\x97" " 2|Bit");
       for (int k = 0; k < 8 && fp > 0; k++) {
         double y = fp * 2;
-        outf("   %.6g x 2 = %.6g -> %d", fp, y, y >= 1);
+        out_row("%.6g|%.6g|%d", fp, y, y >= 1);
         fp = y >= 1 ? y - 1 : y;
       }
       if (fp > 0) outf("   ... (ça peut ne jamais s'arrêter !)");
@@ -330,15 +356,15 @@ void ieee_explain(const char *sval) {
     }
   }
   outf("");
-  outf("Résultat :");
-  outf("  S | Exposant | Mantisse");
-  outf("  %d | %s | %s", s, eb, mb);
-  outf("  Hexadécimal : %08lX", (unsigned long)bits);
+  out_title("Résultat");
+  out_head("S|Exposant|Mantisse");
+  out_row("%d|%s|%s", s, eb, mb);
+  out_result("Hexadécimal : %08lX", (unsigned long)bits);
   if (!isinf(f)) {
     outf("");
-    outf("Valeur réellement stockée :");
-    outf("  %.17g", (double)f);
-    if ((double)f == d) outf("Représentation exacte !");
+    out_title("Valeur réellement stockée");
+    outf("%.17g", (double)f);
+    if ((double)f == d) out_result("Représentation exacte !");
     else outf("Erreur d'arrondi : %.3g -> %s n'est pas exactement représentable.", fabs((double)f - d), sval);
   }
 }
@@ -439,38 +465,38 @@ static const char *glyph(uint32_t c) { /* le caractère affichable (UTF-8) ou so
   return g;
 }
 
-static char *padc(const char *s, int w) { /* s complété par des espaces jusqu'à w caractères (UTF-8) */
-  static char d[24];
-  int n = 0, j = 0;
-  for (; *s; s++) { d[j++] = *s; n += (*s & 0xC0) != 0x80; }
-  while (n++ < w) d[j++] = ' ';
-  d[j] = 0;
-  return d;
-}
-
 /* Fiche « à retenir » (OK depuis la grille) : plages, astuces, et les caractères imprimables en 16 colonnes. */
 void ascii_table(void) {
   out_clear();
   outf("ASCII : 7 bits, 128 caractères (0 à 127).");
   outf("");
-  outf("Plages à retenir :");
-  outf("  0 à 31 et 127  caractères de contrôle");
-  outf("  32             espace");
-  outf("  48 à 57        chiffres '0' à '9'");
-  outf("  65 à 90        majuscules 'A' à 'Z'");
-  outf("  97 à 122       minuscules 'a' à 'z'");
+  out_title("Plages à retenir");
+  out_head("Codes|Hexa|Contenu");
+  out_row("0 à 31, 127|00-1F, 7F|contrôle");
+  out_row("32|20|espace");
+  out_row("48 à 57|30-39|chiffres 0 à 9");
+  out_row("65 à 90|41-5A|majuscules A à Z");
+  out_row("97 à 122|61-7A|minuscules a à z");
   outf("");
-  outf("Astuces :");
-  outf("  valeur d'un chiffre = code - 48");
-  outf("  minuscule = majuscule + 32 ('a' - 'A')");
-  outf("  (seul le bit 5 change : A = 100 0001,");
-  outf("   a = 110 0001)");
+  out_title("Astuces");
+  outf("valeur d'un chiffre = code - 48");
+  outf("minuscule = majuscule + 32 ('a' - 'A')");
+  out_head("Lettre|Code|Binaire");
+  out_row("A|65|100 0001");
+  out_row("a|97|110 0001");
+  outf("Seul le bit de valeur 32 change.");
   outf("");
-  outf("Contrôles utiles : 0 NUL, 8 BS, 9 HT,");
-  outf("  10 LF (saut de ligne), 13 CR, 27 ESC,");
-  outf("  127 DEL");
+  out_title("Contrôles utiles");
+  out_head("Code|Nom|Rôle");
+  out_row("0|NUL|caractère nul");
+  out_row("8|BS|retour arrière");
+  out_row("9|HT|tabulation");
+  out_row("10|LF|saut de ligne");
+  out_row("13|CR|retour chariot");
+  out_row("27|ESC|échappement");
+  out_row("127|DEL|suppression");
   outf("");
-  outf("Code = ligne + colonne (en hexa) :");
+  out_title("Table : code = ligne + colonne (hexa)");
   outf("    0 1 2 3 4 5 6 7 8 9 A B C D E F");
   for (int r = 2; r < 8; r++) {
     char l[48];
@@ -589,17 +615,19 @@ void latin1_table(void) {
   outf("0-127 = ASCII ; 128-159 : contrôle ;");
   outf("160-255 : accents et symboles. Code = U+00xx.");
   outf("");
-  outf("Déc Hx Car       | Déc Hx Car");
+  out_head("Déc|Hex|Car|Déc|Hex|Car");
   for (int i = 0xA0; i < 0xD0; i++) {
     char g1[24];
-    strcpy(g1, padc(glyph(i), 9));
-    outf("%3d %02X %s | %3d %02X %s", i, i, g1, i + 48, i + 48, glyph(i + 48));
+    strcpy(g1, glyph(i));
+    out_row("%d|%02X|%s|%d|%02X|%s", i, i, g1, i + 48, i + 48, glyph(i + 48));
   }
   outf("");
-  outf("ANSI (Windows-1252) = ISO 8859-1, sauf");
-  outf("128-159 utilisés pour d'autres caractères :");
+  out_title("ANSI (Windows-1252)");
+  outf("= ISO 8859-1, sauf 128-159 utilisés pour");
+  outf("d'autres caractères :");
+  out_head("Déc|Hex|Car|Unicode");
   for (int i = 0; i < 32; i++)
-    if (ANSI[i]) outf("  %3d %02X  %s U+%04X", 128 + i, 128 + i, padc(glyph(ANSI[i]), 3), ANSI[i]);
+    if (ANSI[i]) out_row("%d|%02X|%s|U+%04X", 128 + i, 128 + i, glyph(ANSI[i]), ANSI[i]);
 }
 
 void unicode_info(void) {
@@ -610,23 +638,24 @@ void unicode_info(void) {
   outf("U+0000 à U+007F = ASCII ; U+0080 à U+00FF");
   outf("= ISO 8859-1. Ex : é = U+00E9, € = U+20AC.");
   outf("");
-  outf("UTF-8 : 1 à 4 octets selon le code.");
-  outf("  U+0000-007F     0xxxxxxx");
-  outf("  U+0080-07FF     110xxxxx 10xxxxxx");
-  outf("  U+0800-FFFF     1110xxxx 10xxxxxx");
-  outf("                  10xxxxxx");
-  outf("  U+10000-10FFFF  11110xxx 10xxxxxx");
-  outf("                  10xxxxxx 10xxxxxx");
+  out_title("UTF-8 : 1 à 4 octets selon le code");
+  out_head("Code|Octets|Premier octet");
+  out_row("U+0000 à 007F|1|0xxxxxxx");
+  out_row("U+0080 à 07FF|2|110xxxxx");
+  out_row("U+0800 à FFFF|3|1110xxxx");
+  out_row("U+10000 et +|4|11110xxx");
+  outf("Les octets suivants : 10xxxxxx.");
   outf("On écrit les bits du code dans les x,");
   outf("en partant de la droite.");
   outf("");
-  outf("Récapitulatif :");
-  outf("  ASCII       7 bits  128 car.  1963");
-  outf("  ISO 8859-1  8 bits  256 car.  Europe Ouest");
-  outf("  ANSI 1252   8 bits  256 car.  Windows");
-  outf("  Unicode     UTF-8 / UTF-16 / UTF-32");
-  outf("  UTF-8 est compatible ASCII : un texte");
-  outf("  ASCII est déjà de l'UTF-8.");
+  out_title("Récapitulatif");
+  out_head("Codage|Bits|Car.|Usage");
+  out_row("ASCII|7|128|1963, anglais");
+  out_row("ISO 8859-1|8|256|Europe Ouest");
+  out_row("ANSI 1252|8|256|Windows");
+  out_row("Unicode|8 à 32|tous|UTF-8/16/32");
+  outf("UTF-8 est compatible ASCII : un texte");
+  outf("ASCII est déjà de l'UTF-8.");
 }
 
 static void char_one(uint32_t c) {
@@ -635,17 +664,19 @@ static void char_one(uint32_t c) {
   bits_n(c, c < 0x100 ? 8 : c < 0x10000 ? 16 : 24, bin);
   grouped(bin, 4, g);
   to_base(c, 16, hex);
-  outf("« %s » : U+%04lX", glyph(c), (unsigned long)c);
-  outf("  Décimal %lu ; hexa %s", (unsigned long)c, hex);
-  outf("  Binaire %s", g);
+  out_result("« %s » : U+%04lX", glyph(c), (unsigned long)c);
+  out_head("Codage|Valeur");
+  out_row("Décimal|%lu", (unsigned long)c);
+  out_row("Hexadécimal|%s", hex);
+  out_row("Binaire|%s", g);
   int ansi = c < 0x80 || (c >= 0xA0 && c < 0x100) ? (int)c : -1;
   for (int i = 0; i < 32; i++)
     if (ANSI[i] && ANSI[i] == c) ansi = 128 + i;
-  outf("  ASCII : %s", c < 0x80 ? "oui" : "non (> 127)");
-  if (c < 0x100 && (c < 0x80 || c >= 0xA0)) outf("  ISO 8859-1 : %02lX (1 octet)", (unsigned long)c);
-  else outf("  ISO 8859-1 : absent");
-  if (ansi >= 0) outf("  ANSI (1252) : %02X (1 octet)", ansi);
-  else outf("  ANSI (1252) : absent");
+  out_row("ASCII|%s", c < 0x80 ? "oui" : "non (> 127)");
+  if (c < 0x100 && (c < 0x80 || c >= 0xA0)) out_row("ISO 8859-1|%02lX (1 octet)", (unsigned long)c);
+  else out_row("ISO 8859-1|absent");
+  if (ansi >= 0) out_row("ANSI (1252)|%02X (1 octet)", ansi);
+  else out_row("ANSI (1252)|absent");
   int n = utf8_enc(c, b);
   char hx[16] = "", bits[48] = "", t[12];
   for (int i = 0; i < n; i++) {
@@ -655,8 +686,8 @@ static void char_one(uint32_t c) {
     if (i) strcat(bits, " ");
     strcat(bits, t);
   }
-  outf("  UTF-8 : %s (%d octet%s)", hx, n, n > 1 ? "s" : "");
-  outf("    %s", bits);
+  out_row("UTF-8|%s (%d octet%s)", hx, n, n > 1 ? "s" : "");
+  outf("UTF-8 en binaire : %s", bits);
   outf("");
 }
 

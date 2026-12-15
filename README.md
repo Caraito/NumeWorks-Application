@@ -183,7 +183,7 @@ Code en C, environ 2 100 lignes, dans `src/` :
 
 | Fichier | Rôle |
 |---|---|
-| `ui.c` / `ui.h` | Menus, formulaires, texte défilant, gros chiffres |
+| `ui.c` / `ui.h` | Menus, formulaires, résultats défilants (texte, titres, tableaux, encadrés), gros chiffres |
 | `chimie.c` | Menu Physique-chimie, lecture des formules, équilibrage (élimination de Gauss en entiers), avancement, masse molaire, quantité de matière |
 | `physique.c` | Formules à trous (aussi utilisées par « Quantité de matière ») |
 | `maths.c` | Second degré, suites, cercle trigonométrique, même point image, mesure principale, dérivation |
@@ -205,6 +205,8 @@ make sim    # -> output/outils.nwb, pour le simulateur officiel :
 Le simulateur se compile depuis [le code source d'Epsilon](https://github.com/numworks/epsilon) (`make PLATFORM=linux epsilon.bin`).
 
 Sur la calculatrice, le SDK ne relie pas les fonctions batterie : `outils.c` les appelle directement par appel système (numéros repris d'Epsilon).
+
+**Affichage des résultats** : les outils remplissent un tampon de lignes que `ui_text()` dessine et fait défiler. En plus de `outf()` (texte), `out_title()` trace un titre de section, `out_result()` un résultat encadré en grande police, et `out_head()` / `out_row()` un tableau (cellules séparées par `|`, colonnes calculées automatiquement, en-tête qui reste visible quand on défile). `x^2`, `Fe^3+` s'affichent avec l'exposant surélevé.
 
 Les accents sont écrits normalement dans le code : `ui_str()` les convertit pour la police de la calculatrice, qui dessine « e » + accent combinant.
 

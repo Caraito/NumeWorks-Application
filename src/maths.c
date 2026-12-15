@@ -55,6 +55,9 @@ static void signed_term(char *d, double v, const char *txt_abs) {
   sprintf(d, " %c %s", v < 0 ? '-' : '+', t);
 }
 
+#define UP "\xe2\x86\x97"
+#define DOWN "\xe2\x86\x98"
+
 void second_degre_explain(const char *sa, const char *sb, const char *sc) {
   out_clear();
   double a, b, c;
@@ -69,13 +72,15 @@ void second_degre_explain(const char *sa, const char *sb, const char *sc) {
   sprintf(t, "f(x) = %sx^2", la);
   if (b) { lead(s, fabs(b)); strcat(t, b < 0 ? " - " : " + "); strcat(t, s); strcat(t, "x"); }
   if (c) { signed_term(s, c, NULL); strcat(t, s); }
-  outf("%s", t);
+  out_result("%s", t);
   outf("");
 
   double D = b * b - 4 * a * c;
   par(pa, a); par(pb, b); par(pc, c);
   fmt_num(s, D);
+  out_title("Discriminant");
   outf(DELTA " = b^2 - 4ac = %s^2 - 4 " TIMES " %s " TIMES " %s = %s", pb, pa, pc, s);
+  out_result(DELTA " = %s", s);
 
   bool exact = is_int(a) && is_int(b) && is_int(c);
   long A = (long)a, B = (long)b;
@@ -84,9 +89,11 @@ void second_degre_explain(const char *sa, const char *sb, const char *sc) {
   if (exact) { frac(sal, -B, 2 * A); frac(sbe, -(long)D, 4 * A); }
   else { fmt_num(sal, alpha); fmt_num(sbe, beta); }
 
-  char r1[48] = "", r2[48] = "", lo[48], hi[48];
+  char r1[48] = "", r2[48] = "", lo[48], hi[48], slo[48], shi[48];
   double x1 = 0, x2 = 0;
   bool rational = false;
+  outf("");
+  out_title("Racines");
   if (D > 0) {
     x1 = (-b - sqrt(D)) / (2 * a);
     x2 = (-b + sqrt(D)) / (2 * a);
@@ -116,74 +123,94 @@ void second_degre_explain(const char *sa, const char *sb, const char *sc) {
     char d1[24], d2[24];
     fmt_num(d1, x1);
     fmt_num(d2, x2);
-    outf("  x1 et x2 = (-b \xc2\xb1 " SQRT DELTA ") / (2a)");
+    outf("x1 et x2 = (-b \xc2\xb1 " SQRT DELTA ") / (2a)");
     if (r1[0] && !rational) {
-      outf("  x1 = %s \xe2\x89\x88 %s", r1, d1);
-      outf("  x2 = %s \xe2\x89\x88 %s", r2, d2);
+      out_result("x1 = %s \xe2\x89\x88 %s", r1, d1);
+      out_result("x2 = %s \xe2\x89\x88 %s", r2, d2);
     } else {
       if (!rational) { strcpy(r1, d1); strcpy(r2, d2); }
-      outf("  x1 = %s", r1);
-      outf("  x2 = %s", r2);
+      out_result("x1 = %s", r1);
+      out_result("x2 = %s", r2);
     }
     bool ord = x1 < x2;
     strcpy(lo, ord ? r1 : r2);
     strcpy(hi, ord ? r2 : r1);
-    outf("  Somme = -b/a, produit = c/a");
-    outf("");
-    if (rational || !exact) {
-      char f1[40], f2[40];
-      signed_term(f1, -x1, rational ? (r1[0] == '-' ? r1 + 1 : r1) : NULL);
-      signed_term(f2, -x2, rational ? (r2[0] == '-' ? r2 + 1 : r2) : NULL);
-      outf("Forme factorisée : f(x) = %s(x%s)(x%s)", la, f1, f2);
-    } else {
-      outf("Forme factorisée : f(x) = %s(x - x1)(x - x2)", la);
-    }
+    /* dans les tableaux : la forme exacte si elle est courte, sinon la valeur approchée */
+    strcpy(slo, strlen(lo) <= 8 ? lo : ord ? d1 : d2);
+    strcpy(shi, strlen(hi) <= 8 ? hi : ord ? d2 : d1);
+    outf("Somme = -b/a, produit = c/a");
   } else if (D == 0) {
     outf(DELTA " = 0 : une racine double");
-    outf("  x0 = -b/(2a) = %s", sal);
-    char f0[40];
-    signed_term(f0, -alpha, exact ? (sal[0] == '-' ? sal + 1 : sal) : NULL);
-    outf("");
-    outf("Forme factorisée : f(x) = %s(x%s)^2", la, f0);
+    outf("x0 = -b/(2a)");
+    out_result("x0 = %s", sal);
   } else {
     outf(DELTA " < 0 : pas de racine réelle,");
     outf("pas de forme factorisée.");
   }
 
   outf("");
+  out_title("Forme factorisée et forme canonique");
+  if (D > 0) {
+    if (rational || !exact) {
+      char f1[40], f2[40];
+      signed_term(f1, -x1, rational ? (r1[0] == '-' ? r1 + 1 : r1) : NULL);
+      signed_term(f2, -x2, rational ? (r2[0] == '-' ? r2 + 1 : r2) : NULL);
+      outf("Forme factorisée : a(x - x1)(x - x2)");
+      out_result("f(x) = %s(x%s)(x%s)", la, f1, f2);
+    } else {
+      outf("Forme factorisée :");
+      out_result("f(x) = %s(x - x1)(x - x2)", la);
+    }
+  } else if (D == 0) {
+    char f0[40];
+    signed_term(f0, -alpha, exact ? (sal[0] == '-' ? sal + 1 : sal) : NULL);
+    outf("Forme factorisée : a(x - x0)^2");
+    out_result("f(x) = %s(x%s)^2", la, f0);
+  } else {
+    outf("Pas de forme factorisée (" DELTA " < 0).");
+  }
   char fa[40], fb[40];
   signed_term(fa, -alpha, exact ? (sal[0] == '-' ? sal + 1 : sal) : NULL);
   outf("Forme canonique : a(x - " "\xce\xb1" ")^2 + " "\xce\xb2");
-  outf("  " "\xce\xb1" " = -b/(2a) = %s ; " "\xce\xb2" " = f(" "\xce\xb1" ") = %s", sal, sbe);
+  outf("\xce\xb1" " = -b/(2a) = %s ; " "\xce\xb2" " = f(" "\xce\xb1" ") = %s", sal, sbe);
   if (beta) signed_term(fb, beta, exact ? (sbe[0] == '-' ? sbe + 1 : sbe) : NULL);
   else fb[0] = 0;
-  outf("  f(x) = %s(x%s)^2%s", la, alpha ? fa : "", fb);
-  if (!alpha) outf("  (soit f(x) = %sx^2%s)", la, fb);
-  outf("Sommet S(%s ; %s) : %s (a %s 0)", sal, sbe, a > 0 ? "minimum" : "maximum", a > 0 ? ">" : "<");
+  out_result("f(x) = %s(x%s)^2%s", la, alpha ? fa : "", fb);
+  if (!alpha) outf("(soit f(x) = %sx^2%s)", la, fb);
+  out_result("Sommet S(%s ; %s) : %s", sal, sbe, a > 0 ? "minimum" : "maximum");
 
   outf("");
-  outf("Variations (a %s 0) :", a > 0 ? ">" : "<");
-  outf("  f'(x) = 2ax + b s'annule en x = " "\xce\xb1" " = %s", sal);
-  outf("  f %s sur ]-" INF " ; %s]", a > 0 ? "décroissante" : "croissante", sal);
-  outf("  f %s sur [%s ; +" INF "[", a > 0 ? "croissante" : "décroissante", sal);
-  outf("  %s de f : f(%s) = %s", a > 0 ? "Minimum" : "Maximum", sal, sbe);
+  out_title("Variations (a %s 0)", a > 0 ? ">" : "<");
+  outf("f'(x) = 2ax + b s'annule en x = " "\xce\xb1" " = %s", sal);
+  out_head("x|-" INF "| |%s| |+" INF, sal);
+  out_row("f'(x)| |%s|0|%s| ", a > 0 ? "-" : "+", a > 0 ? "+" : "-");
+  out_row("f(x)| |%s|%s|%s| ", a > 0 ? DOWN : UP, sbe, a > 0 ? UP : DOWN);
   outf("");
-  outf("  x    | -" INF "%*s%-10s+" INF, 6, "", sal);
-  if (a < 0) outf("       |%*s%s", 9, "", sbe);
-  outf("  f(x) |   %s              %s", a > 0 ? "\\" : "/", a > 0 ? "/" : "\\");
-  if (a > 0) outf("       |%*s%s", 9, "", sbe);
+  outf("f %s sur ]-" INF " ; %s]", a > 0 ? "décroissante" : "croissante", sal);
+  outf("f %s sur [%s ; +" INF "[", a > 0 ? "croissante" : "décroissante", sal);
+  out_result("%s de f : f(%s) = %s", a > 0 ? "Minimum" : "Maximum", sal, sbe);
 
   outf("");
   const char *sa_ = a > 0 ? ">" : "<", *so = a > 0 ? "<" : ">";
-  outf("Signe de f(x) (signe de a hors des racines) :");
+  const char *sga = a > 0 ? "+" : "-", *sgo = a > 0 ? "-" : "+";
+  out_title("Signe de f(x) : signe de a hors des racines");
   if (D > 0) {
-    outf("  f(x) %s 0 sur ]-" INF " ; %s[ et ]%s ; +" INF "[", sa_, lo, hi);
-    outf("  f(x) %s 0 sur ]%s ; %s[", so, lo, hi);
-    outf("  f(x) = 0 en x = %s et x = %s", lo, hi);
+    out_head("x|-" INF "| |%s| |%s| |+" INF, slo, shi);
+    out_row("f(x)| |%s|0|%s|0|%s| ", sga, sgo, sga);
+    outf("");
+    outf("f(x) %s 0 sur ]-" INF " ; %s[ et ]%s ; +" INF "[", sa_, lo, hi);
+    outf("f(x) %s 0 sur ]%s ; %s[", so, lo, hi);
+    outf("f(x) = 0 en x = %s et x = %s", lo, hi);
   } else if (D == 0) {
-    outf("  f(x) %s 0 pour tout x, sauf f(%s) = 0", sa_, sal);
+    out_head("x|-" INF "| |%s| |+" INF, sal);
+    out_row("f(x)| |%s|0|%s| ", sga, sga);
+    outf("");
+    outf("f(x) %s 0 pour tout x, sauf f(%s) = 0", sa_, sal);
   } else {
-    outf("  f(x) %s 0 pour tout x", sa_);
+    out_head("x|-" INF "| |+" INF);
+    out_row("f(x)| |%s| ", sga);
+    outf("");
+    outf("f(x) %s 0 pour tout x", sa_);
   }
 }
 
@@ -200,56 +227,65 @@ void suite_explain(bool geo, const char *su0, const char *sr, const char *sn) {
   par(b, r);
   if (!geo) {
     double un = u0 + n * r, S = (n + 1) * (u0 + un) / 2;
-    outf("Suite arithmétique : u(n+1) = u(n) + r");
+    out_result("u(n+1) = u(n) + %s", b);
+    outf("Suite arithmétique de raison r = %s", b);
     outf("");
-    outf("Terme général : u(n) = u0 + n " TIMES " r");
-    outf("  u(n) = %s + %s n", a, b);
+    out_title("Terme général : u(n) = u0 + n " TIMES " r");
+    outf("u(n) = %s + %s n", a, b);
     fmt_num(c, un);
-    outf("  u(%ld) = %s + %ld " TIMES " %s = %s", n, a, n, b, c);
+    outf("u(%ld) = %s + %ld " TIMES " %s", n, a, n, b);
+    out_result("u(%ld) = %s", n, c);
     outf("");
-    outf("Somme S = u0 + u1 + ... + u(%ld) :", n);
-    outf("  S = nb termes " TIMES " (premier + dernier) / 2");
+    out_title("Somme S = u0 + u1 + ... + u(%ld)", n);
+    outf("S = nb termes " TIMES " (premier + dernier) / 2");
     fmt_num(d, S);
-    outf("  S = %ld " TIMES " (%s + %s) / 2 = %s", n + 1, a, c, d);
+    outf("S = %ld " TIMES " (%s + %s) / 2", n + 1, a, c);
+    out_result("S = %s", d);
     outf("");
-    outf("Sens de variation : %s", r > 0 ? "croissante (r > 0)" : r < 0 ? "décroissante (r < 0)" : "constante (r = 0)");
+    out_title("Sens de variation");
+    out_result("%s", r > 0 ? "croissante (r > 0)" : r < 0 ? "décroissante (r < 0)" : "constante (r = 0)");
   } else {
     double un = u0 * pow(r, n), S = r == 1 ? (n + 1) * u0 : u0 * (1 - pow(r, n + 1)) / (1 - r);
-    outf("Suite géométrique : u(n+1) = u(n) " TIMES " q");
+    out_result("u(n+1) = u(n) " TIMES " %s", b);
+    outf("Suite géométrique de raison q = %s", b);
     outf("");
-    outf("Terme général : u(n) = u0 " TIMES " q^n");
-    outf("  u(n) = %s " TIMES " %s^n", a, b);
+    out_title("Terme général : u(n) = u0 " TIMES " q^n");
+    outf("u(n) = %s " TIMES " %s^n", a, b);
     fmt_num(c, un);
-    outf("  u(%ld) = %s " TIMES " %s^%ld = %s", n, a, b, n, c);
+    outf("u(%ld) = %s " TIMES " %s^%ld", n, a, b, n);
+    out_result("u(%ld) = %s", n, c);
     outf("");
-    outf("Somme S = u0 + u1 + ... + u(%ld) :", n);
+    out_title("Somme S = u0 + u1 + ... + u(%ld)", n);
     fmt_num(d, S);
-    if (r == 1) outf("  q = 1 : S = (n+1) " TIMES " u0 = %s", d);
+    if (r == 1) outf("q = 1 : S = (n+1) " TIMES " u0");
     else {
-      outf("  S = u0 " TIMES " (1 - q^(n+1)) / (1 - q)");
-      outf("  S = %s " TIMES " (1 - %s^%ld) / (1 - %s) = %s", a, b, n + 1, b, d);
+      outf("S = u0 " TIMES " (1 - q^(n+1)) / (1 - q)");
+      outf("S = %s " TIMES " (1 - %s^%ld) / (1 - %s)", a, b, n + 1, b);
     }
+    out_result("S = %s", d);
     outf("");
     const char *v = u0 == 0 || r == 1 ? "constante"
                   : r == 0           ? "nulle à partir du rang 1"
-                  : r < 0            ? "ni croissante ni décroissante (q < 0 : signes alternés)"
+                  : r < 0            ? "ni croissante ni décroissante"
                   : (r > 1) == (u0 > 0) ? "croissante"
                                         : "décroissante";
-    outf("Sens de variation : %s", v);
-    if (r > 0 && r != 1 && u0 != 0) outf("  (u0 %s 0 et q %s 1)", u0 > 0 ? ">" : "<", r > 1 ? ">" : "<");
+    out_title("Sens de variation");
+    out_result("%s", v);
+    if (r < 0 && u0 != 0) outf("(q < 0 : les signes alternent)");
+    if (r > 0 && r != 1 && u0 != 0) outf("(u0 %s 0 et q %s 1)", u0 > 0 ? ">" : "<", r > 1 ? ">" : "<");
   }
   outf("");
-  outf("Premiers termes :");
-  char line[400] = "";
+  out_title("Premiers termes");
+  out_head("n|u(n)%s", geo ? "|u(n+1) / u(n)" : "|u(n+1) - u(n)");
   double u = u0;
-  for (int i = 0; i < 6 && i <= n + 5; i++) {
-    char t[40];
-    fmt_num(a, u);
-    snprintf(t, sizeof t, "%su%d = %s", i ? ", " : "", i, a);
-    strcat(line, t);
+  for (int i = 0; i < 8; i++) {
+    char t[24];
+    fmt_num(t, u);
+    char rr[24];
+    fmt_num(rr, r);
+    out_row("%d|%s|%s", i, t, rr);
     u = geo ? u * r : u + r;
   }
-  outf("  %s", line);
 }
 
 /* ---------- Cercle trigonométrique ---------- */
@@ -278,35 +314,26 @@ static int ulen(const char *s) {
   return n;
 }
 
-static void pad(char *d, const char *s, int w) { /* ajoute s puis des espaces jusqu'à w caractères */
-  strcat(d, s);
-  for (int n = ulen(s); n < w; n++) strcat(d, " ");
-}
-
 void trigo_table(void) {
   out_clear();
-  char l[LINELEN] = "";
-  pad(l, "Degrés", 8); pad(l, "Radians", 9); pad(l, "cos", 9); strcat(l, "sin");
-  outf("%s", l);
-  for (int k = 0; k < 16; k++) {
-    char d[8];
-    sprintf(d, "%d" DEG, trig_deg[k]);
-    l[0] = 0;
-    pad(l, d, 8); pad(l, trig_rad[k], 9); pad(l, exact(trig_val(k, false)), 9); strcat(l, exact(trig_val(k, true)));
-    outf("%s", l);
-  }
+  out_head("Degrés|Radians|cos|sin");
+  for (int k = 0; k < 16; k++) out_row("%d" DEG "|%s|%s|%s", trig_deg[k], trig_rad[k], exact(trig_val(k, false)), exact(trig_val(k, true)));
   outf("");
-  outf("À retenir, de 0 à " PI "/2 :");
-  outf("  cos : 1, " SQRT "3/2, " SQRT "2/2, 1/2, 0");
-  outf("  sin : 0, 1/2, " SQRT "2/2, " SQRT "3/2, 1");
-  outf("Radians = degrés " TIMES " " PI " / 180");
-  outf("cos^2 x + sin^2 x = 1");
+  out_title("À retenir, de 0 à " PI "/2");
+  out_head("Angle|0|" PI "/6|" PI "/4|" PI "/3|" PI "/2");
+  out_row("cos|1|" SQRT "3/2|" SQRT "2/2|1/2|0");
+  out_row("sin|0|1/2|" SQRT "2/2|" SQRT "3/2|1");
   outf("");
-  outf("Angles associés :");
-  outf("  cos(-x) = cos x        sin(-x) = -sin x");
-  outf("  cos(" PI " - x) = -cos x    sin(" PI " - x) = sin x");
-  outf("  cos(" PI " + x) = -cos x    sin(" PI " + x) = -sin x");
-  outf("  cos(" PI "/2 - x) = sin x   sin(" PI "/2 - x) = cos x");
+  out_result("cos^2 x + sin^2 x = 1");
+  out_result("Radians = degrés " TIMES " " PI " / 180");
+  outf("");
+  out_title("Angles associés");
+  out_head("Angle|cos|sin");
+  out_row("-x|cos x|-sin x");
+  out_row(PI " - x|-cos x|sin x");
+  out_row(PI " + x|-cos x|-sin x");
+  out_row(PI "/2 - x|sin x|cos x");
+  out_row(PI "/2 + x|-sin x|cos x");
 }
 
 /* Angle « p π / q » : 13π/6, -π/3, 2π, 5/6π, ou « pi » au lieu de π. */
@@ -362,21 +389,24 @@ void mesures_explain(const char *sa) {
   char a[24], m[24], t[24];
   pi_str(a, p, q);
   pi_str(m, r, q);
-  outf("a = %s", a);
+  out_result("a = %s", a);
   outf("");
-  outf("Mesure principale (dans ]-" PI " ; " PI "]) :");
-  if (k) outf("  %s = %s + 2" PI " " TIMES " %s%ld%s", a, m, k < 0 ? "(" : "", k, k < 0 ? ")" : "");
-  outf("  -> %s", m);
+  out_title("Mesure principale (dans ]-" PI " ; " PI "])");
+  if (k) outf("%s = %s + 2" PI " " TIMES " %s%ld%s", a, m, k < 0 ? "(" : "", k, k < 0 ? ")" : "");
+  out_result("Mesure principale : %s", m);
   outf("");
+  out_title("Mesures remarquables");
+  out_head("Mesure|Valeur");
   pi_str(t, pos, q);
-  outf("Plus petite mesure positive : %s", t);
+  out_row("Plus petite positive|%s", t);
   pi_str(t, pos ? pos - 2 * q : -2 * q, q);
-  outf("Plus grande mesure négative : %s", t);
+  out_row("Plus grande négative|%s", t);
   outf("");
-  outf("Autres mesures (même point, + 2k" PI ") :");
+  out_title("Autres mesures du même point (+ 2k" PI ")");
+  out_head("k|Mesure|");
   for (long i = -3; i <= 3; i++) {
     pi_str(t, r + 2 * i * q, q);
-    outf("  k = %2ld : %s%s", i, t, i ? "" : "  (principale)");
+    out_row("%ld|%s|%s", i, t, i ? "" : "principale");
   }
 }
 
@@ -394,23 +424,25 @@ void meme_point_explain(const char *sa, const char *sb) {
   long num = p1 * q2 - p2 * q1, den = q1 * q2; /* a - b = num/den × π */
   pi_str(df, num, den);
   frac(k, num, 2 * den);
-  outf("a = %s et b = %s", a, b);
-  outf("");
+  out_result("a = %s et b = %s", a, b);
   outf("Même point image si a = b + 2k" PI ", k entier.");
+  outf("");
+  out_title("Calcul de k");
   outf("a - b = %s", df);
   outf("k = (a - b) / 2" PI " = %s", k);
-  outf("");
   if (num % (2 * den) == 0) {
-    outf("k est entier : MÊME point image.");
+    out_result("k entier : MÊME point image");
     outf("%s = %s + 2" PI " " TIMES " %s%s%s", a, b, num < 0 ? "(" : "", k, num < 0 ? ")" : "");
   } else {
-    outf("k n'est pas entier : points DIFFÉRENTS.");
+    out_result("k non entier : points DIFFÉRENTS");
   }
   outf("");
   principale(a, p1, q1);
   principale(b, p2, q2);
-  outf("Mesures principales (dans ]-" PI " ; " PI "]) :");
-  outf("  a : %s     b : %s", a, b);
+  out_title("Mesures principales (dans ]-" PI " ; " PI "])");
+  out_head("Angle|Mesure principale");
+  out_row("a|%s", a);
+  out_row("b|%s", b);
 }
 
 static void dot(int x, int y, int s, eadk_color_t c) {
@@ -479,12 +511,12 @@ void deg_rad_explain(const char *sa) {
     pi_str(t, p, q);
     frac(w, 180 * p, q);
     outf("%s rad = %s " TIMES " 180" DEG " / " PI, t, t);
-    outf("  = %s" DEG, w);
+    out_result("= %s" DEG, w);
     if ((180 * p) % q) { fmt_num(w, 180.0 * p / q); outf("  " "\xe2\x89\x88" " %s" DEG, w); }
   } else if (parse_long(sa, &p) && labs(p) <= 100000) {
     pi_str(t, p, 180);
     outf("%ld" DEG " = %ld " TIMES " " PI " / 180", p, p);
-    outf("  = %s rad", t);
+    out_result("= %s rad", t);
     fmt_num(w, p * M_PI / 180);
     outf("  " "\xe2\x89\x88" " %s rad", w);
   } else if (parse_double(sa, &v)) {
@@ -498,8 +530,10 @@ void deg_rad_explain(const char *sa) {
     return;
   }
   outf("");
-  outf("Degrés \xe2\x86\x92 radians : " TIMES " " PI " / 180");
-  outf("Radians \xe2\x86\x92 degrés : " TIMES " 180 / " PI);
+  out_title("Conversions");
+  out_head("De|Vers|Multiplier par");
+  out_row("degrés|radians|" PI " / 180");
+  out_row("radians|degrés|180 / " PI);
   outf(PI " rad = 180" DEG);
 }
 
@@ -566,13 +600,14 @@ void derivee_locale_explain(const char *sp, const char *sq, const char *sr, cons
   if (a) sprintf(ah, "(%s + h)", A);
   else strcpy(ah, "h");
 
-  outf("f(x) = %s ; a = %s", f, A);
-  outf("");
-  outf("Méthode : t(h) = (f(a + h) - f(a)) / h");
+  out_result("f(x) = %s", f);
+  outf("Nombre dérivé en a = %s", A);
+  outf("t(h) = (f(a + h) - f(a)) / h");
   outf("f'(a) = limite de t(h) quand h " TO " 0");
   outf("");
   fmt_num(u, d[0]);
-  outf("1) f(%s) = %s", A, u);
+  out_title("1) Image de a");
+  outf("f(%s) = %s", A, u);
   outf("");
   t[0] = 0; /* f(a+h) en remplaçant x par (a + h) */
   for (int i = 3; i >= 0; i--) {
@@ -586,44 +621,50 @@ void derivee_locale_explain(const char *sp, const char *sq, const char *sr, cons
     else sprintf(term, "%s%s", sg, num);
     strcat(t, term);
   }
-  outf("2) f(%s + h) = %s", A, t[0] ? t : "0");
+  out_title("2) On remplace x par a + h");
+  outf("f(%s + h) = %s", A, t[0] ? t : "0");
   poly(u, d, deg, "h");
-  outf("   = %s", u);
+  outf("  = %s", u);
   outf("");
   double e[4] = {0, d[1], d[2], d[3]};
   poly(u, e, deg, "h");
-  outf("3) f(%s + h) - f(%s) = %s", A, A, u);
+  out_title("3) Différence");
+  outf("f(%s + h) - f(%s) = %s", A, A, u);
   outf("");
   double g[3] = {d[1], d[2], d[3]};
   poly(u, g, deg - 1, "h");
-  outf("4) Pour h non nul, on divise par h :");
-  outf("   t(h) = %s", u);
+  out_title("4) Taux d'accroissement (h non nul)");
+  out_result("t(h) = %s", u);
   outf("");
   char D[24];
   fmt_num(D, d[1]);
-  if (deg > 1) outf("5) Quand h " TO " 0, les termes en h " TO " 0 :");
-  else outf("5) t(h) ne dépend pas de h :");
-  outf("   limite de t(h) quand h " TO " 0 = %s", D);
-  outf("   f est dérivable en %s et f'(%s) = %s", A, A, D);
+  out_title("5) Limite quand h " TO " 0");
+  if (deg > 1) outf("Les termes en h tendent vers 0 :");
+  else outf("t(h) ne dépend pas de h :");
+  outf("limite de t(h) quand h " TO " 0 = %s", D);
+  outf("f est dérivable en %s et :", A);
+  out_result("f'(%s) = %s", A, D);
   outf("");
-  outf("Vérification : t(h) se rapproche de %s", D);
+  out_title("Vérification : t(h) se rapproche de %s", D);
+  out_head("h|t(h)");
   for (double h = 0.1; h > 0.0005; h /= 10) {
     char hs[16], ts[24];
     fmt_num(hs, h);
     fmt_num(ts, (peval(c, a + h) - d[0]) / h);
-    outf("  t(%s) = %s", hs, ts);
+    out_row("%s|%s", hs, ts);
   }
   outf("");
   double fp[3] = {c[1], 2 * c[2], 3 * c[3]};
   poly(u, fp, 2, "x");
-  outf("Avec les formules : f'(x) = %s", u);
-  outf("  f'(%s) = %s (même résultat)", A, D);
+  out_title("Avec les formules de dérivation");
+  outf("f'(x) = %s", u);
+  outf("f'(%s) = %s (même résultat)", A, D);
   outf("");
   double tg[2] = {d[0] - d[1] * a, d[1]};
   poly(u, tg, 1, "x");
-  outf("Tangente en %s : y = f'(a)(x - a) + f(a)", A);
-  outf("  y = %s", u);
-  outf("  coefficient directeur : f'(%s) = %s", A, D);
+  out_title("Tangente en %s : y = f'(a)(x - a) + f(a)", A);
+  out_result("y = %s", u);
+  outf("coefficient directeur : f'(%s) = %s", A, D);
 }
 
 /* Les 8 dérivées de référence : f, f', domaine de définition, domaine de dérivabilité. */
@@ -640,49 +681,44 @@ static const char *const DER[8][4] = {
 
 void derivees_regles(void) {
   out_clear();
-  outf("Dérivées usuelles (f " TO " f') :");
-  for (int i = 0; i < 8; i++) {
-    char l[LINELEN] = "  ";
-    pad(l, DER[i][0], 5);
-    strcat(l, TO " ");
-    pad(l, DER[i][1], 11);
-    strcat(l, "Df = ");
-    strcat(l, DER[i][2]);
-    outf("%s", l);
-  }
-  outf("  k réel ; n entier, n >= 1");
-  outf("  R = ]-" INF " ; +" INF "[ ; R* = R privé de 0");
-  outf("  " SQRT "x : définie en 0 mais PAS dérivable en 0");
+  out_title("Dérivées usuelles");
+  out_head("f(x)|f'(x)|Df|Dérivable");
+  for (int i = 0; i < 8; i++) out_row("%s|%s|%s|%s", DER[i][0], DER[i][1], DER[i][2], DER[i][3]);
+  outf("k réel ; n entier, n >= 1");
+  outf("R = ]-" INF " ; +" INF "[ ; R* = R privé de 0");
+  outf(SQRT "x : définie en 0 mais PAS dérivable en 0");
   outf("");
-  outf("Opérations (u, v dérivables, k réel) :");
-  outf("  (u + v)' = u' + v'");
-  outf("  (k" "\xc2\xb7" "u)' = k" "\xc2\xb7" "u'");
-  outf("  (u" "\xc2\xb7" "v)' = u'v + uv'");
-  outf("  (1/v)' = -v'/v^2       (v non nul)");
-  outf("  (u/v)' = (u'v - uv')/v^2   (v non nul)");
-  outf("  (g(ax + b))' = a" "\xc2\xb7" "g'(ax + b)");
-  outf("  (e^u)' = u'" "\xc2\xb7" "e^u");
+  out_title("Opérations (u, v dérivables, k réel)");
+  out_head("Fonction|Dérivée");
+  out_row("u + v|u' + v'");
+  out_row("k" "\xc2\xb7" "u|k" "\xc2\xb7" "u'");
+  out_row("u" "\xc2\xb7" "v|u'v + uv'");
+  out_row("1/v  (v non nul)|-v'/v^2");
+  out_row("u/v  (v non nul)|(u'v - uv')/v^2");
+  out_row("g(ax + b)|a" "\xc2\xb7" "g'(ax + b)");
+  out_row("e^u|u'" "\xc2\xb7" "e^u");
   outf("");
-  outf("Nombre dérivé et tangente :");
-  outf("  t(h) = (f(a + h) - f(a)) / h");
-  outf("  f'(a) = limite de t(h) quand h " TO " 0");
-  outf("  Tangente : y = f'(a)(x - a) + f(a)");
+  out_title("Nombre dérivé et tangente");
+  outf("t(h) = (f(a + h) - f(a)) / h");
+  outf("f'(a) = limite de t(h) quand h " TO " 0");
+  out_result("y = f'(a)(x - a) + f(a)");
   outf("");
-  outf("Variations :");
-  outf("  f' > 0 sur I : f croissante sur I");
-  outf("  f' < 0 sur I : f décroissante sur I");
-  outf("  f' s'annule en changeant de signe :");
-  outf("  extremum local");
+  out_title("Variations");
+  out_head("Sur I|f est");
+  out_row("f' > 0|croissante");
+  out_row("f' < 0|décroissante");
+  out_row("f' = 0|constante");
+  outf("f' s'annule en changeant de signe :");
+  outf("extremum local");
   outf("");
-  outf("Exemples du cours (t(h) et limite) :");
-  outf("  x^2 : t(h) = ((a+h)^2 - a^2)/h = 2a + h");
-  outf("    " TO " 2a, donc (x^2)' = 2x");
-  outf("  1/x (a non nul) : t(h) = -1/(a(a+h))");
-  outf("    " TO " -1/a^2, donc (1/x)' = -1/x^2");
-  outf("  " SQRT "x (a > 0) : t(h) = 1/(" SQRT "(a+h) + " SQRT "a)");
-  outf("    " TO " 1/(2" SQRT "a), donc (" SQRT "x)' = 1/(2" SQRT "x)");
-  outf("  " SQRT "x en 0 : t(h) = 1/" SQRT "h " TO " +" INF " : pas");
-  outf("    dérivable en 0 (tangente verticale)");
+  out_title("Exemples du cours (t(h) et limite)");
+  out_head("f|t(h)|limite = f'(a)");
+  out_row("x^2|2a + h|2a");
+  out_row("1/x|-1/(a(a+h))|-1/a^2");
+  out_row(SQRT "x|1/(" SQRT "(a+h) + " SQRT "a)|1/(2" SQRT "a)");
+  outf("Pour 1/x : a non nul ; pour " SQRT "x : a > 0.");
+  outf(SQRT "x en 0 : t(h) = 1/" SQRT "h " TO " +" INF " : pas");
+  outf("dérivable en 0 (tangente verticale)");
 }
 
 /* Tableau dessiné des dérivées usuelles. */

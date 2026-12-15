@@ -240,21 +240,40 @@ static void print_side(char *dst, int from, int to) {
   }
 }
 
+static int ulen(const char *s) {
+  int n = 0;
+  for (; *s; s++) n += (*s & 0xC0) != 0x80;
+  return n;
+}
+
+/* Une équation dans un encadré ; trop longue, elle est coupée avant « → » ou « = », puis en lignes simples. */
+static void eq_box(const char *l, const char *sep, const char *r) {
+  char t[16 * FIELDLEN];
+  snprintf(t, sizeof t, "%s %s %s", l, sep, r);
+  if (ui_math_width(t) <= RESULT_W) { out_result("%s", t); return; }
+  snprintf(t, sizeof t, "%s %s", sep, r);
+  if (ulen(l) <= COLS - 2 && ulen(t) <= COLS - 2) { out_result("%s", l); out_result("%s", t); }
+  else { outf("%s", l); outf("%s", t); }
+}
+
 static void print_equation(void) {
   char l[8 * FIELDLEN], r[8 * FIELDLEN];
   print_side(l, 0, nreac);
   print_side(r, nreac, nsp);
-  outf("Équation équilibrée :");
-  if (strlen(l) + strlen(r) + 3 <= COLS) outf("%s \xe2\x86\x92 %s", l, r);
-  else { outf("%s", l); outf("\xe2\x86\x92 %s", r); } /* trop long : un côté par ligne */
+  out_title("Équation équilibrée");
+  eq_box(l, "\xe2\x86\x92", r);
 }
 
 static void print_error(void) {
   outf("Erreur : %s", err);
   outf("");
-  outf("Exemples d'écriture :");
-  outf("  CH4+O2        Ca(OH)2      CuSO4.5H2O");
-  outf("  Fe^3+         SO4^2-       e^-  (électron)");
+  out_title("Exemples d'écriture");
+  out_head("Écriture|Exemple");
+  out_row("Simple|CH4+O2");
+  out_row("Parenthèses|Ca(OH)2");
+  out_row("Hydrate|CuSO4.5H2O");
+  out_row("Ions|Fe^3+   SO4^2-");
+  out_row("Électron|e^-");
   outf("Majuscule : shift, alpha, puis la lettre.");
   outf("Minuscule : alpha, puis la lettre.");
 }
@@ -264,18 +283,19 @@ bool chimie_explain(const char *reactifs, const char *produits) {
   if (!parse_balance(reactifs, produits)) { print_error(); return false; }
   print_equation();
   outf("");
-  outf("Vérification (gauche = droite) :");
+  out_title("Vérification : autant à gauche qu'à droite");
+  out_head("Élément|Réactifs|Produits");
   for (int e = 0; e < nel; e++) {
     long long g = 0, d = 0;
     for (int j = 0; j < nsp; j++) *(j < nreac ? &g : &d) += coef[j] * cnt[j][e];
-    outf("  %-2s : %ld = %ld", el[e], (long)g, (long)d);
+    out_row("%s|%ld|%ld", el[e], (long)g, (long)d);
   }
   bool has_charge = false;
   for (int j = 0; j < nsp; j++) has_charge |= charge[j] != 0;
   if (has_charge) {
     long long g = 0, d = 0;
     for (int j = 0; j < nsp; j++) *(j < nreac ? &g : &d) += coef[j] * charge[j];
-    outf("  Charges : %+ld = %+ld", (long)g, (long)d);
+    out_row("Charges|%+ld|%+ld", (long)g, (long)d);
   }
   return true;
 }
@@ -304,18 +324,57 @@ bool avancement_explain(const char *reactifs, const char *produits, const char *
   }
   char a[24], b[24];
   print_equation();
-  outf("");
-  outf("État initial (mol) :");
-  for (int j = 0; j < nsp; j++) { fmt_num(a, n0[j]); outf("  %s : %s", sp_txt[j], a); }
-  outf("");
-  outf("x max pour chaque réactif (n / coef) :");
   double xmax = 1e300, xs[MAXSP];
   for (int j = 0; j < nreac; j++) {
     xs[j] = n0[j] / coef[j];
-    fmt_num(a, n0[j]);
-    fmt_num(b, xs[j]);
-    outf("  %s : %s / %ld = %s", sp_txt[j], a, (long)coef[j], b);
     if (xs[j] < xmax) xmax = xs[j];
+  }
+  /* Cellules du tableau : [ligne][espèce] ; ligne 0 état initial, 1 en cours, 2 final */
+  static char cl[3][MAXSP][32];
+  int wsp = 0; /* largeur (pixels) de toutes les colonnes d'espèces */
+  for (int j = 0; j < nsp; j++) {
+    long k = (long)coef[j];
+    char kx[16];
+    if (k == 1) strcpy(kx, "x");
+    else sprintf(kx, "%ldx", k);
+    double nf = n0[j] + (j < nreac ? -1 : 1) * coef[j] * xmax;
+    if (nf < 1e-12) nf = 0;
+    fmt_num(cl[0][j], n0[j]);
+    fmt_num(cl[2][j], nf);
+    if (n0[j]) sprintf(cl[1][j], "%s %c %s", cl[0][j], j < nreac ? '-' : '+', kx);
+    else sprintf(cl[1][j], "%s%s", j < nreac ? "-" : "", kx);
+    int w = ulen(sp_txt[j]);
+    for (int r = 0; r < 3; r++) if (ulen(cl[r][j]) > w) w = ulen(cl[r][j]);
+    wsp += 7 * w + 10;
+  }
+  fmt_num(b, xmax);
+  outf("");
+  out_title("Tableau d'avancement (en mol)");
+  char line[LINELEN];
+  if (66 + 7 * (int)strlen(b) + 10 + wsp <= 310) { /* classique : une colonne par espèce */
+    static const char *const etat[3] = {"Initial", "En cours", "Final"};
+    const char *xv[3] = {"0", "x", b};
+    strcpy(line, "État|x");
+    for (int j = 0; j < nsp; j++) { strcat(line, "|"); strcat(line, sp_txt[j]); }
+    out_head("%s", line);
+    for (int r = 0; r < 3; r++) {
+      snprintf(line, sizeof line, "%s|%s", etat[r], xv[r]);
+      for (int j = 0; j < nsp; j++) { strcat(line, "|"); strcat(line, cl[r][j]); }
+      out_row("%s", line);
+    }
+  } else { /* trop d'espèces : une ligne par espèce */
+    out_head("Espèce|Initial|En cours|Final");
+    for (int j = 0; j < nsp; j++) out_row("%s|%s|%s|%s", sp_txt[j], cl[0][j], cl[1][j], cl[2][j]);
+    outf("(final : x = x max = %s mol)", b);
+  }
+  outf("");
+  out_title("Réactif limitant : le plus petit n / coef");
+  out_head("Réactif|n / coef|x max possible");
+  for (int j = 0; j < nreac; j++) {
+    char c[24];
+    fmt_num(a, n0[j]);
+    fmt_num(c, xs[j]);
+    out_row("%s|%s / %ld|%s", sp_txt[j], a, (long)coef[j], c);
   }
   char lim[8 * FIELDLEN] = "";
   int nlim = 0;
@@ -324,20 +383,10 @@ bool avancement_explain(const char *reactifs, const char *produits, const char *
       if (nlim++) strcat(lim, ", ");
       strcat(lim, sp_txt[j]);
     }
-  fmt_num(b, xmax);
-  if (nlim == nreac && nreac > 1) outf("Mélange stoechiométrique : tous les réactifs sont épuisés.");
-  else outf("Réactif limitant : %s", lim);
-  outf("x max = %s mol", b);
   outf("");
-  outf("État final (mol) :");
-  for (int j = 0; j < nsp; j++) {
-    double nf = n0[j] + (j < nreac ? -1 : 1) * coef[j] * xmax;
-    if (nf < 1e-12) nf = 0;
-    char c[24];
-    fmt_num(a, n0[j]);
-    fmt_num(c, nf);
-    outf("  %s : %s %c %ld x max = %s", sp_txt[j], a, j < nreac ? '-' : '+', (long)coef[j], c);
-  }
+  if (nlim == nreac && nreac > 1) outf("Mélange stoechiométrique : tous les réactifs sont épuisés.");
+  else out_result("Réactif limitant : %s", lim);
+  out_result("x max = %s mol", b);
   return true;
 }
 
@@ -356,7 +405,8 @@ double masse_molaire(const char *formule, bool detail) {
       char a[24], b[24];
       fmt_num(a, m);
       fmt_num(b, t);
-      outf("  %-2s : %d x %s = %s", el[e], cnt[0][e], a, b);
+      if (!e) out_head("Élément|Nombre|M (g/mol)|Masse");
+      out_row("%s|%d|%s|%s", el[e], cnt[0][e], a, b);
     }
   }
   return M;
@@ -364,13 +414,13 @@ double masse_molaire(const char *formule, bool detail) {
 
 void masse_explain(const char *formule) {
   out_clear();
-  outf("M(%s) = somme des masses des atomes :", formule);
+  out_title("M(%s) = somme des masses des atomes", formule);
   double M = masse_molaire(formule, true);
   if (M < 0) { out_clear(); print_error(); return; }
   outf("");
   char t[24];
   fmt_num(t, M);
-  outf("M = %s g/mol", t);
+  out_result("M = %s g/mol", t);
 }
 
 /* ---------- Oxydoréduction (milieu acide) ---------- */
@@ -436,11 +486,13 @@ static int half(const char *ox, const char *red, char *line, bool reversed) {
   return (int)coef[nreac - 1]; /* e^- est la dernière espèce de gauche */
 }
 
-static void print_line(const char *line) { /* coupe avant le « = » si trop long */
+static void print_line(const char *line) { /* demi-équation encadrée, coupée avant le « = » si trop longue */
   const char *eq = strstr(line, " = ");
-  if ((int)strlen(line) <= COLS || !eq) { outf("  %s", line); return; }
-  outf("  %.*s", (int)(eq - line), line);
-  outf("  %s", eq + 1);
+  if (!eq) { outf("  %s", line); return; }
+  char l[16 * FIELDLEN];
+  memcpy(l, line, eq - line);
+  l[eq - line] = 0;
+  eq_box(l, "=", eq + 3);
 }
 
 bool demi_explain(const char *a, const char *b) {
@@ -451,8 +503,7 @@ bool demi_explain(const char *a, const char *b) {
   if (any_b) {
     bool ab = half(a, b, line, false) > 0;
     if (!ab && !half(b, a, line, false)) { out_clear(); print_error(); return false; }
-    outf("Couple %s / %s", ab ? a : b, ab ? b : a);
-    outf("");
+    out_title("Couple %s / %s", ab ? a : b, ab ? b : a);
     print_line(line);
     return true;
   }
@@ -462,8 +513,8 @@ bool demi_explain(const char *a, const char *b) {
     if (!is_ox && !is_red) continue;
     if (!half(COUPLES[i].ox, COUPLES[i].red, line, false)) continue;
     if (found++) outf("");
-    outf("Couple %s / %s", COUPLES[i].ox, COUPLES[i].red);
-    outf("(%s y est %s)", a, is_ox ? "l'oxydant" : "le réducteur");
+    out_title("Couple %s / %s", COUPLES[i].ox, COUPLES[i].red);
+    outf("%s y est %s :", a, is_ox ? "l'oxydant" : "le réducteur");
     print_line(line);
   }
   if (!found) {
@@ -503,14 +554,15 @@ bool bilan_explain(const char *r1, const char *r2) {
   int L = n1 * n2, g = n1, h = n2;
   while (h) { int t = g % h; g = h; h = t; }
   L /= g;
-  outf("Oxydant : %s (couple %s / %s)", rs[who], O->ox, O->red);
-  outf("Réducteur : %s (couple %s / %s)", rs[1 - who], R->ox, R->red);
+  out_head("Rôle|Espèce|Couple");
+  out_row("Oxydant|%s|%s / %s", rs[who], O->ox, O->red);
+  out_row("Réducteur|%s|%s / %s", rs[1 - who], R->ox, R->red);
   outf("");
-  outf("Demi-équations :");
+  out_title("Demi-équations");
   print_line(l1);
-  if (L / n1 > 1) outf("    (x %d)", L / n1);
+  if (L / n1 > 1) outf("    (\xc3\x97 %d)", L / n1);
   print_line(l2);
-  if (L / n2 > 1) outf("    (x %d)", L / n2);
+  if (L / n2 > 1) outf("    (\xc3\x97 %d)", L / n2);
   char left[2 * FIELDLEN], right[2 * FIELDLEN];
   snprintf(left, sizeof left, "%s+%s", O->ox, R->red);
   snprintf(right, sizeof right, "%s+%s", O->red, R->ox);
@@ -524,12 +576,9 @@ bool bilan_explain(const char *r1, const char *r2) {
 
 static void couples_list(void) {
   out_clear();
-  outf("Couples oxydant / réducteur (E\xc2\xb0 en V) :");
-  for (int i = 0; i < NCOUPLES; i++) {
-    char c[64];
-    snprintf(c, sizeof c, "%s / %s", COUPLES[i].ox, COUPLES[i].red);
-    outf("  %-24s %+.2f", c, COUPLES[i].e0);
-  }
+  outf("Du plus oxydant au plus réducteur :");
+  out_head("Oxydant|Réducteur|E\xc2\xb0 (V)");
+  for (int i = 0; i < NCOUPLES; i++) out_row("%s|%s|%+.2f", COUPLES[i].ox, COUPLES[i].red, COUPLES[i].e0);
 }
 
 void physchim_app(void) {
