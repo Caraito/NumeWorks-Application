@@ -1,11 +1,8 @@
 Télécharge **outils.nwa** ci-dessous, puis installe-le sur la calculatrice depuis https://my.numworks.com/apps (NumWorks N0110 ou plus récente, branchée en USB).
 
-Nouveautés :
-- Maths : **Dérivation**
-  - Nombre dérivé (locale) : pour f(x) = ax³ + bx² + cx + d et un point a, calcul de f(a + h), du taux d'accroissement t(h), de sa limite quand h → 0 (= f'(a)), vérification numérique et équation de la tangente
-  - Dérivées usuelles (globale) : tableau des 8 dérivées de référence (k, x, x², x³, xⁿ, 1/x, √x, eˣ) avec domaine de définition et domaine de dérivabilité
-  - Règles et méthode : opérations sur les dérivées, tangente, variations, démonstrations du cours (x², 1/x, √x)
-- NSI : nouvelle **table ASCII** en grille 16 × 8 colorée par catégorie, avec sélection aux flèches (ou en tapant le caractère) et détail du caractère (décimal, hexa, binaire, nature) ; OK affiche une fiche « à retenir »
-
-Corrections :
-- Trigonométrie : la formule cos²x + sin²x = 1 s'affichait avec des caractères parasites
+Nouveautés : tous les résultats sont mis en forme avec des **tableaux**, des **titres de section** et des **résultats encadrés** en grande police. Les exposants (x², Fe³⁺) s'affichent surélevés.
+- Maths : vrai **tableau de variations** (↘ ↗) et **tableau de signes** pour le second degré ; tableaux pour la trigonométrie (valeurs remarquables, angles associés, mesures d'un angle), les premiers termes des suites et la vérification de t(h) en dérivation
+- Physique-chimie : vrai **tableau d'avancement** (état initial, en cours, final) et calcul du réactif limitant ; tableaux pour l'équilibrage, la masse molaire, l'oxydoréduction et les couples connus ; formules de physique avec données et résultat encadré
+- NSI : tableaux pour les conversions (les 4 bases, divisions successives), le complément à 2, IEEE 754, les tables ISO 8859-1 / ANSI, UTF-8 et les codes d'un caractère
+- Utilitaires : statistiques des tirages, sorties des dés, pile ou face, panneau batterie
+- Défilement : l'en-tête d'un tableau reste visible quand on fait défiler
