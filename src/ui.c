@@ -141,7 +141,7 @@ eadk_event_t ui_event(int32_t timeout_ms) {
 }
 
 /* Caractère produit par une touche, ou NULL. */
-static const char *ev_text(eadk_event_t e) {
+const char *ui_key_text(eadk_event_t e) {
   static char b[2];
   b[1] = 0;
   if (e >= 126 && e <= 142) { b[0] = 'a' + e - 126; return b; }
@@ -213,7 +213,7 @@ int ui_menu(const char *title, const char *const items[], int n) {
     else if (e == eadk_event_back) return -1;
     else if (e == eadk_event_ok || e == eadk_event_exe) { sels[slot] = sel; return sel; }
     else {
-      const char *t = ev_text(e);
+      const char *t = ui_key_text(e);
       if (t && *t >= '1' && *t <= '0' + n) { sels[slot] = *t - '1'; return *t - '1'; }
     }
   }
@@ -272,7 +272,7 @@ bool ui_form(const char *title, const char *const labels[], char bufs[][FIELDLEN
       c = p;
     } else if (e == eadk_event_clear) { b[0] = 0; c = 0; }
     else {
-      const char *t = ev_text(e);
+      const char *t = ui_key_text(e);
       int tl = t ? strlen(t) : 0;
       if (t && l + tl < FIELDLEN) { memmove(b + c + tl, b + c, l - c + 1); memcpy(b + c, t, tl); c += tl; }
     }
@@ -346,6 +346,39 @@ void ui_big(int y, const char *s, eadk_color_t fg) {
     x += 12 + 6;
   }
 }
+
+/* ---------- Formules : « x^2 », « e^x », « x^(n-1) » avec l'exposant en petit, surélevé ---------- */
+
+static int math_walk(int x, int y, const char *s, bool draw, eadk_color_t fg, eadk_color_t bg) {
+  int x0 = x;
+  char t[LINELEN];
+  while (*s) {
+    bool sup = *s == '^';
+    int n = 0;
+    if (sup) {
+      s++;
+      if (*s == '(') { /* exposant entre parenthèses : on retire les parenthèses */
+        int depth = 0;
+        for (s++; *s && (*s != ')' || depth); s++) { depth += (*s == '(') - (*s == ')'); t[n++] = *s; }
+        if (*s) s++;
+      } else {
+        while ((*s >= '0' && *s <= '9') || (*s >= 'a' && *s <= 'z') || (*s >= 'A' && *s <= 'Z')) t[n++] = *s++;
+      }
+    } else {
+      while (*s && *s != '^' && n < LINELEN - 1) t[n++] = *s++;
+    }
+    t[n] = 0;
+    int w = 0;
+    for (const char *p = t; *p; p++) w += (*p & 0xC0) != 0x80;
+    w *= sup ? 7 : 10;
+    if (draw && n) ui_str(x, sup ? y - 3 : y, t, !sup, fg, bg);
+    x += w + (sup ? 1 : 0);
+  }
+  return x - x0;
+}
+
+int ui_math_width(const char *s) { return math_walk(0, 0, s, false, 0, 0); }
+void ui_math(int x, int y, const char *s, eadk_color_t fg, eadk_color_t bg) { math_walk(x, y, s, true, fg, bg); }
 
 /* ---------- Divers ---------- */
 

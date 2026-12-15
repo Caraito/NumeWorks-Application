@@ -1,9 +1,11 @@
 Télécharge **outils.nwa** ci-dessous, puis installe-le sur la calculatrice depuis https://my.numworks.com/apps (NumWorks N0110 ou plus récente, branchée en USB).
 
 Nouveautés :
-- NSI : encodage des caractères (tables ASCII, ISO 8859-1 et ANSI, Unicode et UTF-8, codes d'un caractère : décimal, hexa, binaire, UTF-8)
-- Maths : variations du second degré (f', sens de variation, extremum, tableau de variations)
-- Physique : formules « Gravitation et champs » (F = G·mA·mB/d², g = G·M/d², P = m·g, loi de Coulomb, F = q·E, E = U/d)
+- Maths : **Dérivation**
+  - Nombre dérivé (locale) : pour f(x) = ax³ + bx² + cx + d et un point a, calcul de f(a + h), du taux d'accroissement t(h), de sa limite quand h → 0 (= f'(a)), vérification numérique et équation de la tangente
+  - Dérivées usuelles (globale) : tableau des 8 dérivées de référence (k, x, x², x³, xⁿ, 1/x, √x, eˣ) avec domaine de définition et domaine de dérivabilité
+  - Règles et méthode : opérations sur les dérivées, tangente, variations, démonstrations du cours (x², 1/x, √x)
+- NSI : nouvelle **table ASCII** en grille 16 × 8 colorée par catégorie, avec sélection aux flèches (ou en tapant le caractère) et détail du caractère (décimal, hexa, binaire, nature) ; OK affiche une fiche « à retenir »
 
 Corrections :
-- Batterie : n'affiche plus toujours 100 % ; si la tension est illisible, le niveau système est utilisé (par pas de 20 %)
+- Trigonométrie : la formule cos²x + sin²x = 1 s'affichait avec des caractères parasites

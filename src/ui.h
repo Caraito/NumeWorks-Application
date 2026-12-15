@@ -35,12 +35,15 @@ void ui_str(int x, int y, const char *s, bool large, eadk_color_t fg, eadk_color
 #define EV_REDRAW 0xFFFE                     /* écran perdu (extinction) : tout redessiner */
 eadk_event_t ui_event(int32_t timeout_ms); /* 0xFFFF si rien ; les touches sont < 216 */
 
+const char *ui_key_text(eadk_event_t e); /* caractère tapé (UTF-8) ou NULL */
 int ui_menu(const char *title, const char *const items[], int n); /* -1 = retour */
 bool ui_form(const char *title, const char *const labels[], char bufs[][FIELDLEN], int n);
 eadk_event_t ui_text(const char *title, const char *hint); /* retour / OK / EXE */
 void ui_message(const char *title, const char *msg);
 
 void ui_big(int y, const char *s, eadk_color_t fg); /* chiffres 7 segments, centrés */
+void ui_math(int x, int y, const char *s, eadk_color_t fg, eadk_color_t bg); /* grande police, x^2 en exposant */
+int ui_math_width(const char *s);
 
 uint32_t rnd(uint32_t n); /* uniforme dans [0, n) */
 bool parse_double(const char *s, double *v);
@@ -72,6 +75,8 @@ void trigo_table(void);
 void meme_point_explain(const char *sa, const char *sb);
 void mesures_explain(const char *sa);
 void deg_rad_explain(const char *sa);
+void derivee_locale_explain(const char *p, const char *q, const char *r, const char *s, const char *a);
+void derivees_regles(void);
 int pct_from_voltage(float v);
 void bin_convert_explain(const char *s, int base);
 void bin_op_explain(const char *a, const char *b, bool sub);

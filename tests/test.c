@@ -268,8 +268,25 @@ int main(void) {
   expect("IEEE exact", "Représentation exacte");
 
   ascii_table();
-  expect("ASCII A", " 65 41 1000001 A");
-  expect("ASCII LF", " 10 0A 0001010 LF");
+  expect("ASCII ligne 4x", "4x  @ A B C D E F G H I J K L M N O");
+  expect("ASCII LF", "10 LF");
+  derivee_locale_explain("0", "1", "-3", "2", "2");
+  expect("dérivée f(a)", "1) f(2) = 0");
+  expect("dérivée f(a+h)", "f(2 + h) = (2 + h)^2 - 3(2 + h) + 2");
+  expect("dérivée développée", "= h^2 + h");
+  expect("dérivée t(h)", "t(h) = h + 1");
+  expect("dérivée f'(a)", "f'(2) = 1");
+  expect("tangente", "y = x - 2");
+  derivee_locale_explain("1", "0", "0", "0", "-1");
+  expect("cube t(h)", "t(h) = h^2 - 3h + 3");
+  expect("cube tangente", "y = 3x + 2");
+  derivee_locale_explain("0", "0", "5", "1", "3");
+  expect("affine", "f'(3) = 5");
+  derivee_locale_explain("a", "0", "0", "0", "1");
+  expect("dérivée erreur", "Erreur");
+  derivees_regles();
+  expect("dérivée racine", "\xe2\x88\x9ax   \xe2\x86\x92 1/(2\xe2\x88\x9ax)    Df = [0 ; +\xe2\x88\x9e[");
+  expect("dérivée inverse", "1/x  \xe2\x86\x92 -1/x^2     Df = R*");
   latin1_table();
   expect("ANSI euro", "128 80  \xe2\x82\xac   U+20AC");
   char_explain("U+00E9");

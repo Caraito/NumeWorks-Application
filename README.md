@@ -10,9 +10,9 @@ Le menu principal a quatre parties :
 
 | Partie | Contenu |
 |---|---|
-| **Maths** | **Second degré** avec étapes (Δ, racines exactes comme `(-1 - √17)/4`, formes factorisée et canonique, sommet, **variations** avec tableau, signe) ; **suites** arithmétiques et géométriques (terme général, somme, variation) ; **trigonométrie** : cercle trigonométrique (cos et sin exacts) et tableau des valeurs remarquables, convertisseur degrés ↔ radians, même point image (a = b + 2kπ ?), mesure principale et autres mesures d'un angle. |
+| **Maths** | **Second degré** avec étapes (Δ, racines exactes comme `(-1 - √17)/4`, formes factorisée et canonique, sommet, **variations** avec tableau, signe) ; **suites** arithmétiques et géométriques (terme général, somme, variation) ; **trigonométrie** : cercle trigonométrique (cos et sin exacts) et tableau des valeurs remarquables, convertisseur degrés ↔ radians, même point image (a = b + 2kπ ?), mesure principale et autres mesures d'un angle ; **dérivation** : nombre dérivé avec le taux d'accroissement t(h) et sa limite, tangente, tableau des dérivées usuelles avec leurs domaines, règles de calcul. |
 | **Physique-chimie** | **Chimie** : équilibrage d'équations (parenthèses, crochets, hydrates, ions, électrons), **oxydoréduction** (couple trouvé automatiquement, demi-équations, équation bilan), **tableau d'avancement** (réactif limitant, x max, état final), **masse molaire** d'une formule, **quantité de matière** (n = m/M, C = n/V, Cm = m/V, dilution). **Physique** : **formules à trous**, on remplit toutes les cases sauf une et l'inconnue est calculée (mécanique, électricité, ondes et lumière, matière et fluides, **gravitation et champs** : 26 formules). |
-| **NSI** | Conversions de bases avec étapes, addition / soustraction posées avec retenues, complément à 2, nombres à virgule IEEE 754, entraînement noté, **encodage des caractères** (tables ASCII, ISO 8859-1 et ANSI, Unicode et UTF-8, codes d'un caractère). |
+| **NSI** | Conversions de bases avec étapes, addition / soustraction posées avec retenues, complément à 2, nombres à virgule IEEE 754, entraînement noté, **encodage des caractères** (table ASCII en grille colorée, ISO 8859-1 et ANSI, Unicode et UTF-8, codes d'un caractère). |
 | **Utilitaires** | **Chronomètre** avec tours, **minuteur** avec alerte visuelle, **nombres aléatoires** (intervalle, sans doublon, dés, pile ou face, mélange), **batterie** (pourcentage estimé, état de charge, temps restant mesuré). |
 
 ![Menu](docs/menu.png) ![Chimie](docs/chimie.png) ![Avancement](docs/avancement.png)
@@ -105,6 +105,14 @@ Très improbable avec une simple application, mais au cas où :
 
 **Mesure principale** : un angle (ex. `37π/6`) → sa mesure principale avec le calcul (`37π/6 = π/6 + 2π × 3`), la plus petite mesure positive, la plus grande mesure négative et d'autres mesures du même point (k de −3 à 3).
 
+**Dérivation** (sous-menu de Maths) regroupe trois outils.
+
+**Nombre dérivé (t(h))** : entrer les coefficients de f(x) = ax³ + bx² + cx + d (0 si le terme est absent) et le point a. L'outil calcule f(a), développe f(a + h), simplifie le taux d'accroissement t(h) = (f(a + h) − f(a)) / h, en déduit la limite quand h → 0 (= f'(a)), vérifie avec t(0,1), t(0,01), t(0,001) et donne l'équation de la tangente.
+
+**Dérivées usuelles** : tableau des 8 dérivées de référence (k, x, x², x³, xⁿ, 1/x, √x, eˣ) avec le domaine de définition et le domaine de dérivabilité (R = ]−∞ ; +∞[, R* = R privé de 0). **OK** affiche les règles.
+
+**Règles et méthode** : opérations (somme, produit, quotient, inverse, g(ax + b), eᵘ), tangente, lien avec les variations, et les démonstrations du cours par t(h) pour x², 1/x et √x (non dérivable en 0).
+
 ### Physique-chimie
 
 #### Chimie
@@ -150,6 +158,7 @@ Choisir un thème, puis une formule. **Remplir toutes les cases sauf celle à ca
 - **Complément à 2** : décimal vers binaire (méthode « inverser + 1 ») et l'inverse. Le nombre de bits va de 2 à 32.
 - **Flottants (IEEE 754)** : décompose un nombre en signe / exposant / mantisse sur 32 bits et montre l'erreur d'arrondi (ex : `0.1`).
 - **Entraînement** : 10 questions au hasard (conversions, complément à 2), avec correction et astuce.
+- **Encodage des caractères** : la **table ASCII** est une grille 16 × 8 (code = ligne + colonne en hexa), colorée par catégorie (contrôles, chiffres, majuscules, minuscules, symboles). Les flèches déplacent la sélection, taper un caractère saute dessus ; en bas : décimal, hexa, binaire et nature du caractère. **OK** affiche la fiche « à retenir ».
 
 ### Utilitaires
 
@@ -177,8 +186,8 @@ Code en C, environ 2 100 lignes, dans `src/` :
 | `ui.c` / `ui.h` | Menus, formulaires, texte défilant, gros chiffres |
 | `chimie.c` | Menu Physique-chimie, lecture des formules, équilibrage (élimination de Gauss en entiers), avancement, masse molaire, quantité de matière |
 | `physique.c` | Formules à trous (aussi utilisées par « Quantité de matière ») |
-| `maths.c` | Second degré, suites, cercle trigonométrique, même point image, mesure principale |
-| `binaire.c` | NSI : conversions, opérations posées, complément à 2, IEEE 754, quiz |
+| `maths.c` | Second degré, suites, cercle trigonométrique, même point image, mesure principale, dérivation |
+| `binaire.c` | NSI : conversions, opérations posées, complément à 2, IEEE 754, quiz, encodage des caractères |
 | `outils.c` | Utilitaires : chronomètre, minuteur, aléatoire, batterie |
 | `main.c` | Menu principal |
 

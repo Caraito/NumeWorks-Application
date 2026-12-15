@@ -448,19 +448,138 @@ static char *padc(const char *s, int w) { /* s complété par des espaces jusqu'
   return d;
 }
 
+/* Fiche « à retenir » (OK depuis la grille) : plages, astuces, et les caractères imprimables en 16 colonnes. */
 void ascii_table(void) {
   out_clear();
   outf("ASCII : 7 bits, 128 caractères (0 à 127).");
-  outf("0-31 et 127 : caractères de contrôle.");
-  outf("'0' = 48, 'A' = 65, 'a' = 97 (a - A = 32).");
   outf("");
-  outf("Déc Hx Binaire Car | Déc Hx Binaire Car");
-  for (int i = 0; i < 64; i++) {
-    char b1[8], b2[8], g1[8];
-    bits_n(i, 7, b1);
-    bits_n(i + 64, 7, b2);
-    strcpy(g1, glyph(i));
-    outf("%3d %02X %s %-3s | %3d %02X %s %s", i, i, b1, g1, i + 64, i + 64, b2, glyph(i + 64));
+  outf("Plages à retenir :");
+  outf("  0 à 31 et 127  caractères de contrôle");
+  outf("  32             espace");
+  outf("  48 à 57        chiffres '0' à '9'");
+  outf("  65 à 90        majuscules 'A' à 'Z'");
+  outf("  97 à 122       minuscules 'a' à 'z'");
+  outf("");
+  outf("Astuces :");
+  outf("  valeur d'un chiffre = code - 48");
+  outf("  minuscule = majuscule + 32 ('a' - 'A')");
+  outf("  (seul le bit 5 change : A = 100 0001,");
+  outf("   a = 110 0001)");
+  outf("");
+  outf("Contrôles utiles : 0 NUL, 8 BS, 9 HT,");
+  outf("  10 LF (saut de ligne), 13 CR, 27 ESC,");
+  outf("  127 DEL");
+  outf("");
+  outf("Code = ligne + colonne (en hexa) :");
+  outf("    0 1 2 3 4 5 6 7 8 9 A B C D E F");
+  for (int r = 2; r < 8; r++) {
+    char l[48];
+    int j = sprintf(l, "%Xx ", r);
+    for (int c = 0; c < 16; c++) {
+      int v = r * 16 + c;
+      l[j++] = ' ';
+      l[j++] = v == 127 ? ' ' : (char)v;
+    }
+    l[j] = 0;
+    outf("%s", l);
+  }
+  outf("(20 : espace ; 7F : DEL)");
+}
+
+/* ---------- Table ASCII en grille : 8 lignes x 16 colonnes, code = 0xLC ---------- */
+
+enum { AX = 17, AY = 40, AW = 18, AH = 20 }; /* origine, taille d'une case */
+
+static int ascii_cat(int c) { /* 0 contrôle, 1 espace, 2 chiffre, 3 majuscule, 4 minuscule, 5 symbole */
+  return c < 32 || c == 127 ? 0 : c == 32 ? 1 : c >= '0' && c <= '9' ? 2 : c >= 'A' && c <= 'Z' ? 3 : c >= 'a' && c <= 'z' ? 4 : 5;
+}
+
+static eadk_color_t ascii_bg(int c) {
+  static const eadk_color_t bg[6] = {RGB(232, 232, 232), RGB(255, 255, 255), RGB(214, 230, 255),
+                                     RGB(255, 226, 204), RGB(214, 242, 218), RGB(255, 255, 255)};
+  return bg[ascii_cat(c)];
+}
+
+static void ascii_cell(int c, bool sel) {
+  int x = AX + (c % 16) * AW, y = AY + (c / 16) * AH;
+  eadk_color_t bg = sel ? C_HEAD : ascii_bg(c);
+  eadk_display_push_rect_uniform((eadk_rect_t){x + 1, y + 1, AW - 1, AH - 1}, bg);
+  if (ascii_cat(c) == 0 || c == 32) {
+    const char *t = c == 32 ? "sp" : "\xc2\xb7"; /* « sp » pour l'espace, un point pour les contrôles */
+    ui_str(x + (c == 32 ? 3 : 7), y + 3, t, false, sel ? eadk_color_white : C_GRAY, bg);
+  } else {
+    char t[2] = {(char)c, 0};
+    ui_str(x + 5, y + 1, t, true, sel ? eadk_color_white : C_TEXT, bg);
+  }
+}
+
+static void ascii_panel(int c) {
+  static const char *const cat[6] = {"contrôle", "espace", "chiffre", "lettre majuscule", "lettre minuscule",
+                                     "ponctuation / symbole"};
+  static const struct { int c; const char *nom; } noms[] = {
+      {0, "caractère nul"}, {7, "sonnerie"}, {8, "retour arrière"}, {9, "tabulation"}, {10, "saut de ligne"},
+      {13, "retour chariot"}, {27, "échappement"}, {127, "suppression"}};
+  eadk_display_push_rect_uniform((eadk_rect_t){0, AY + 8 * AH + 1, 320, 240 - AY - 8 * AH - 1}, RGB(246, 246, 246));
+  eadk_display_push_rect_uniform((eadk_rect_t){0, AY + 8 * AH + 1, 320, 1}, C_HEAD);
+  char g[8], t[96], b[12];
+  if (c < 33 || c == 127) strcpy(g, glyph(c));
+  else sprintf(g, "'%c'", c);
+  int x = 8;
+  ui_str(x, 205, g, true, C_HEAD, RGB(246, 246, 246));
+  x += 10 * (int)strlen(g) + 14;
+  sprintf(t, "Déc %d   Hex %02X", c, c);
+  ui_str(x, 205, t, true, C_TEXT, RGB(246, 246, 246));
+  bits_n(c, 7, b);
+  memmove(b + 4, b + 3, 5);
+  b[3] = ' ';
+  const char *nom = cat[ascii_cat(c)];
+  char desc[48];
+  strcpy(desc, nom);
+  for (unsigned i = 0; i < sizeof noms / sizeof *noms; i++)
+    if (noms[i].c == c) sprintf(desc, "contrôle : %s", noms[i].nom);
+  sprintf(t, "Binaire %s  \xc2\xb7  %s", b, desc);
+  ui_str(8, 224, t, false, C_GRAY, RGB(246, 246, 246));
+}
+
+static void ascii_draw(int sel) {
+  ui_clear();
+  ui_header("Table ASCII", "OK : à retenir");
+  for (int i = 0; i < 16; i++) { /* en-têtes : chiffre hexa des unités et des seizaines */
+    char t[2] = {"0123456789ABCDEF"[i], 0};
+    ui_str(AX + i * AW + 6, 24, t, false, C_GRAY, C_BG);
+    if (i < 8) { t[0] = '0' + i; ui_str(5, AY + i * AH + 3, t, false, C_GRAY, C_BG); }
+  }
+  eadk_display_push_rect_uniform((eadk_rect_t){AX, AY, 16 * AW + 1, 8 * AH + 1}, RGB(205, 205, 205)); /* traits */
+  for (int c = 0; c < 128; c++) ascii_cell(c, c == sel);
+  ascii_panel(sel);
+}
+
+static void ascii_app(void) {
+  static int sel = 'A';
+  ascii_draw(sel);
+  for (;;) {
+    eadk_event_t e = ui_event(-1);
+    int old = sel;
+    const char *k = ui_key_text(e);
+    if (e == eadk_event_back) return;
+    if (e == EV_REDRAW) { ascii_draw(sel); continue; }
+    if (e == eadk_event_ok || e == eadk_event_exe) {
+      ascii_table();
+      ui_text("ASCII : à retenir", "");
+      ascii_draw(sel);
+      continue;
+    }
+    if (e == eadk_event_right) sel = (sel + 1) % 128;
+    else if (e == eadk_event_left) sel = (sel + 127) % 128;
+    else if (e == eadk_event_down) sel = (sel + 16) % 128;
+    else if (e == eadk_event_up) sel = (sel + 112) % 128;
+    else if (k && (unsigned char)k[0] < 128) sel = k[0]; /* taper un caractère : on y va */
+    if (sel != old) {
+      eadk_display_wait_for_vblank();
+      ascii_cell(old, false);
+      ascii_cell(sel, true);
+      ascii_panel(sel);
+    }
   }
 }
 
@@ -613,7 +732,7 @@ void binaire_app(void) {
       case 4: quiz(); break;
       case 5:
         if ((k = ui_menu("Encodage", enc, 4)) < 0) break;
-        if (k == 0) { ascii_table(); ui_text(enc[0], ""); }
+        if (k == 0) ascii_app();
         else if (k == 1) { latin1_table(); ui_text(enc[1], ""); }
         else if (k == 2) { unicode_info(); ui_text(enc[2], ""); }
         else while (ui_form(enc[3], l_ch, ch, 1)) { char_explain(ch[0]); ui_text(enc[3], ""); }

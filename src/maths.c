@@ -300,7 +300,7 @@ void trigo_table(void) {
   outf("  cos : 1, " SQRT "3/2, " SQRT "2/2, 1/2, 0");
   outf("  sin : 0, 1/2, " SQRT "2/2, " SQRT "3/2, 1");
   outf("Radians = degrés " TIMES " " PI " / 180");
-  outf("cos" "Â²" "x + sin" "Â²" "x = 1");
+  outf("cos^2 x + sin^2 x = 1");
   outf("");
   outf("Angles associés :");
   outf("  cos(-x) = cos x        sin(-x) = -sin x");
@@ -524,19 +524,228 @@ static void trigo_menu(void) {
   }
 }
 
+/* ---------- Dérivation ---------- */
+
+#define TO "\xe2\x86\x92"
+
+/* Polynôme c[n] v^n + ... + c[0] : « 2h^2 + 4h - 6 », « -h^3 », « 0 » */
+static void poly(char *d, const double *c, int n, const char *v) {
+  d[0] = 0;
+  for (int i = n; i >= 0; i--) {
+    if (!c[i]) continue;
+    char t[40], num[24];
+    fmt_num(num, fabs(c[i]));
+    if (i && fabs(c[i]) == 1) num[0] = 0;
+    const char *sg = c[i] < 0 ? (d[0] ? " - " : "-") : d[0] ? " + " : "";
+    if (i > 1) sprintf(t, "%s%s%s^%d", sg, num, v, i);
+    else if (i == 1) sprintf(t, "%s%s%s", sg, num, v);
+    else sprintf(t, "%s%s", sg, num);
+    strcat(d, t);
+  }
+  if (!d[0]) strcpy(d, "0");
+}
+
+static double peval(const double *c, double x) { return ((c[3] * x + c[2]) * x + c[1]) * x + c[0]; }
+
+/* Nombre dérivé de f(x) = p x^3 + q x^2 + r x + s en a, par le taux d'accroissement t(h). */
+void derivee_locale_explain(const char *sp, const char *sq, const char *sr, const char *ss, const char *sa) {
+  out_clear();
+  double c[4], a;
+  if (!parse_double(sp, &c[3]) || !parse_double(sq, &c[2]) || !parse_double(sr, &c[1]) || !parse_double(ss, &c[0]) ||
+      !parse_double(sa, &a)) {
+    outf("Erreur : les coefficients et a sont des nombres (0 si le terme est absent).");
+    return;
+  }
+  int deg = c[3] ? 3 : c[2] ? 2 : 1;
+  /* f(a+h) = d3 h^3 + d2 h^2 + d1 h + d0 (développement de Taylor, exact pour un polynôme) */
+  double d[4] = {peval(c, a), 3 * c[3] * a * a + 2 * c[2] * a + c[1], 3 * c[3] * a + c[2], c[3]};
+  char f[160], A[24], t[256], u[160];
+  poly(f, c, 3, "x");
+  fmt_num(A, a);
+  char ah[32]; /* « (2 + h) » */
+  if (a) sprintf(ah, "(%s + h)", A);
+  else strcpy(ah, "h");
+
+  outf("f(x) = %s ; a = %s", f, A);
+  outf("");
+  outf("Méthode : t(h) = (f(a + h) - f(a)) / h");
+  outf("f'(a) = limite de t(h) quand h " TO " 0");
+  outf("");
+  fmt_num(u, d[0]);
+  outf("1) f(%s) = %s", A, u);
+  outf("");
+  t[0] = 0; /* f(a+h) en remplaçant x par (a + h) */
+  for (int i = 3; i >= 0; i--) {
+    if (!c[i]) continue;
+    char num[24], term[80];
+    fmt_num(num, fabs(c[i]));
+    if (i && fabs(c[i]) == 1) num[0] = 0;
+    const char *sg = c[i] < 0 ? (t[0] ? " - " : "-") : t[0] ? " + " : "";
+    if (i > 1) sprintf(term, "%s%s%s^%d", sg, num, ah, i);
+    else if (i == 1) sprintf(term, "%s%s%s", sg, num, ah);
+    else sprintf(term, "%s%s", sg, num);
+    strcat(t, term);
+  }
+  outf("2) f(%s + h) = %s", A, t[0] ? t : "0");
+  poly(u, d, deg, "h");
+  outf("   = %s", u);
+  outf("");
+  double e[4] = {0, d[1], d[2], d[3]};
+  poly(u, e, deg, "h");
+  outf("3) f(%s + h) - f(%s) = %s", A, A, u);
+  outf("");
+  double g[3] = {d[1], d[2], d[3]};
+  poly(u, g, deg - 1, "h");
+  outf("4) Pour h non nul, on divise par h :");
+  outf("   t(h) = %s", u);
+  outf("");
+  char D[24];
+  fmt_num(D, d[1]);
+  if (deg > 1) outf("5) Quand h " TO " 0, les termes en h " TO " 0 :");
+  else outf("5) t(h) ne dépend pas de h :");
+  outf("   limite de t(h) quand h " TO " 0 = %s", D);
+  outf("   f est dérivable en %s et f'(%s) = %s", A, A, D);
+  outf("");
+  outf("Vérification : t(h) se rapproche de %s", D);
+  for (double h = 0.1; h > 0.0005; h /= 10) {
+    char hs[16], ts[24];
+    fmt_num(hs, h);
+    fmt_num(ts, (peval(c, a + h) - d[0]) / h);
+    outf("  t(%s) = %s", hs, ts);
+  }
+  outf("");
+  double fp[3] = {c[1], 2 * c[2], 3 * c[3]};
+  poly(u, fp, 2, "x");
+  outf("Avec les formules : f'(x) = %s", u);
+  outf("  f'(%s) = %s (même résultat)", A, D);
+  outf("");
+  double tg[2] = {d[0] - d[1] * a, d[1]};
+  poly(u, tg, 1, "x");
+  outf("Tangente en %s : y = f'(a)(x - a) + f(a)", A);
+  outf("  y = %s", u);
+  outf("  coefficient directeur : f'(%s) = %s", A, D);
+}
+
+/* Les 8 dérivées de référence : f, f', domaine de définition, domaine de dérivabilité. */
+static const char *const DER[8][4] = {
+    {"k", "0", "R", "R"},
+    {"x", "1", "R", "R"},
+    {"x^2", "2x", "R", "R"},
+    {"x^3", "3x^2", "R", "R"},
+    {"x^n", "n" "\xc2\xb7" "x^(n-1)", "R", "R"},
+    {"1/x", "-1/x^2", "R*", "R*"},
+    {SQRT "x", "1/(2" SQRT "x)", "[0 ; +" INF "[", "]0 ; +" INF "["},
+    {"e^x", "e^x", "R", "R"},
+};
+
+void derivees_regles(void) {
+  out_clear();
+  outf("Dérivées usuelles (f " TO " f') :");
+  for (int i = 0; i < 8; i++) {
+    char l[LINELEN] = "  ";
+    pad(l, DER[i][0], 5);
+    strcat(l, TO " ");
+    pad(l, DER[i][1], 11);
+    strcat(l, "Df = ");
+    strcat(l, DER[i][2]);
+    outf("%s", l);
+  }
+  outf("  k réel ; n entier, n >= 1");
+  outf("  R = ]-" INF " ; +" INF "[ ; R* = R privé de 0");
+  outf("  " SQRT "x : définie en 0 mais PAS dérivable en 0");
+  outf("");
+  outf("Opérations (u, v dérivables, k réel) :");
+  outf("  (u + v)' = u' + v'");
+  outf("  (k" "\xc2\xb7" "u)' = k" "\xc2\xb7" "u'");
+  outf("  (u" "\xc2\xb7" "v)' = u'v + uv'");
+  outf("  (1/v)' = -v'/v^2       (v non nul)");
+  outf("  (u/v)' = (u'v - uv')/v^2   (v non nul)");
+  outf("  (g(ax + b))' = a" "\xc2\xb7" "g'(ax + b)");
+  outf("  (e^u)' = u'" "\xc2\xb7" "e^u");
+  outf("");
+  outf("Nombre dérivé et tangente :");
+  outf("  t(h) = (f(a + h) - f(a)) / h");
+  outf("  f'(a) = limite de t(h) quand h " TO " 0");
+  outf("  Tangente : y = f'(a)(x - a) + f(a)");
+  outf("");
+  outf("Variations :");
+  outf("  f' > 0 sur I : f croissante sur I");
+  outf("  f' < 0 sur I : f décroissante sur I");
+  outf("  f' s'annule en changeant de signe :");
+  outf("  extremum local");
+  outf("");
+  outf("Exemples du cours (t(h) et limite) :");
+  outf("  x^2 : t(h) = ((a+h)^2 - a^2)/h = 2a + h");
+  outf("    " TO " 2a, donc (x^2)' = 2x");
+  outf("  1/x (a non nul) : t(h) = -1/(a(a+h))");
+  outf("    " TO " -1/a^2, donc (1/x)' = -1/x^2");
+  outf("  " SQRT "x (a > 0) : t(h) = 1/(" SQRT "(a+h) + " SQRT "a)");
+  outf("    " TO " 1/(2" SQRT "a), donc (" SQRT "x)' = 1/(2" SQRT "x)");
+  outf("  " SQRT "x en 0 : t(h) = 1/" SQRT "h " TO " +" INF " : pas");
+  outf("    dérivable en 0 (tangente verticale)");
+}
+
+/* Tableau dessiné des dérivées usuelles. */
+static void derivees_table(void) {
+  enum { X0 = 4, Y0 = 26, HH = 20, RH = 24 };
+  static const int cx[5] = {X0, X0 + 64, X0 + 170, X0 + 240, 316}; /* bords des colonnes */
+  static const char *const head[4] = {"f(x)", "f'(x)", "Df", "Dérivable"};
+  const eadk_color_t line = RGB(205, 205, 205), zebra = RGB(255, 246, 228);
+  for (;;) {
+    ui_clear();
+    ui_header("Dérivées usuelles", "OK : règles");
+    eadk_display_push_rect_uniform((eadk_rect_t){X0, Y0, 312, HH}, C_HEAD);
+    for (int j = 0; j < 4; j++) ui_str(cx[j] + 6, Y0 + 3, head[j], false, eadk_color_white, C_HEAD);
+    for (int i = 0; i < 8; i++) {
+      int y = Y0 + HH + i * RH;
+      eadk_color_t bg = i % 2 ? zebra : C_BG;
+      eadk_display_push_rect_uniform((eadk_rect_t){X0, y, 312, RH}, bg);
+      eadk_display_push_rect_uniform((eadk_rect_t){X0, y + RH - 1, 312, 1}, line);
+      ui_math(cx[0] + 8, y + 4, DER[i][0], C_TEXT, bg);
+      ui_math(cx[1] + 8, y + 4, DER[i][1], RGB(30, 100, 220), bg);
+      ui_str(cx[2] + 6, y + 5, DER[i][2], false, C_TEXT, bg);
+      ui_str(cx[3] + 6, y + 5, DER[i][3], false, i == 6 ? C_BAD : C_TEXT, bg);
+    }
+    for (int j = 1; j < 4; j++) eadk_display_push_rect_uniform((eadk_rect_t){cx[j], Y0, 1, HH + 8 * RH}, line);
+    eadk_event_t e = ui_event(-1);
+    if (e == eadk_event_back) return;
+    if (e == eadk_event_ok || e == eadk_event_exe) { derivees_regles(); ui_text("Dérivation : règles", ""); }
+  }
+}
+
+static void derivation_menu(void) {
+  static const char *const menu[] = {"Nombre dérivé (t(h))", "Dérivées usuelles", "Règles et méthode"};
+  static const char *const l_dl[] = {"Coef. de x^3", "Coef. de x^2", "Coef. de x", "Constante", "En a ="};
+  static char dl[5][FIELDLEN] = {"0", "1", "-3", "2", "2"};
+  for (;;) {
+    int k = ui_menu("Dérivation", menu, 3);
+    if (k < 0) return;
+    if (k == 0)
+      while (ui_form("Nombre dérivé f'(a)", l_dl, dl, 5)) {
+        derivee_locale_explain(dl[0], dl[1], dl[2], dl[3], dl[4]);
+        ui_text("Nombre dérivé", "");
+      }
+    else if (k == 1) derivees_table();
+    else { derivees_regles(); ui_text(menu[2], ""); }
+  }
+}
+
 void maths_app(void) {
-  static const char *const menu[] = {"Second degré", "Suite arithmétique", "Suite géométrique", "Trigonométrie"};
+  static const char *const menu[] = {"Second degré", "Suite arithmétique", "Suite géométrique", "Trigonométrie",
+                                     "Dérivation"};
   static const char *const l_sd[] = {"a", "b", "c"};
   static const char *const l_su[] = {"u0", "Raison", "n"};
   static char sd[3][FIELDLEN] = {"2", "-4", "-6"};
   static char su[2][3][FIELDLEN] = {{"3", "2", "10"}, {"2", "3", "5"}};
   for (;;) {
-    int k = ui_menu("Maths", menu, 4);
+    int k = ui_menu("Maths", menu, 5);
     if (k < 0) return;
     if (k == 0)
       while (ui_form("ax^2 + bx + c", l_sd, sd, 3)) { second_degre_explain(sd[0], sd[1], sd[2]); ui_text("Second degré", ""); }
     else if (k == 3)
       trigo_menu();
+    else if (k == 4)
+      derivation_menu();
     else
       while (ui_form(menu[k], l_su, su[k - 1], 3)) { suite_explain(k == 2, su[k - 1][0], su[k - 1][1], su[k - 1][2]); ui_text(menu[k], ""); }
   }
